@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ST Radiology Learning Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@300;400;600;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Source Sans 3', system-ui, sans-serif; }
+  input:focus, select:focus { outline: 2px solid #d4a017; outline-offset: -1px; }
+  button:active { opacity: 0.85; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+// ─── Rich SVG Icons ───
+function CatIcon({ id, size = 28, color }) {
+  const s = size;
+  const c = color || "#1a1a2e";
+  const icons = {
+    neuro_ct: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="32" cy="34" rx="22" ry="24" fill="#e8ddd0" stroke={c} strokeWidth="2.5"/>
+        <path d="M20 22c0-6 5-12 12-12s12 6 12 12" stroke={c} strokeWidth="2" fill="none"/>
+        <line x1="32" y1="10" x2="32" y2="54" stroke={c} strokeWidth="1.5" strokeDasharray="3 2"/>
+        <path d="M18 30c4-2 8 2 14 0s10 2 14 0" stroke={c} strokeWidth="2" fill="none"/>
+        <path d="M20 40c3-2 7 2 12 0s9 2 12 0" stroke={c} strokeWidth="1.5" fill="none"/>
+        <circle cx="26" cy="26" r="3.5" fill="#f5c242" stroke={c} strokeWidth="1.2"/>
+        <circle cx="38" cy="26" r="3.5" fill="#f5c242" stroke={c} strokeWidth="1.2"/>
+        <path d="M14 16l-4-6M50 16l4-6" stroke={c} strokeWidth="2" strokeLinecap="round"/>
+        <rect x="9" y="8" width="6" height="4" rx="1" fill={c} opacity="0.7"/>
+        <rect x="49" y="8" width="6" height="4" rx="1" fill={c} opacity="0.7"/>
+      </svg>
+    ),
+    neuro_mri: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="14" width="52" height="36" rx="18" stroke={c} strokeWidth="2.5" fill="none"/>
+        <rect x="12" y="19" width="40" height="26" rx="13" stroke={c} strokeWidth="1.5" strokeDasharray="4 2" fill="#e8ddd0"/>
+        <ellipse cx="32" cy="32" rx="13" ry="10" fill="#dce8f5" stroke="#5b9bd5" strokeWidth="2"/>
+        <line x1="32" y1="22" x2="32" y2="42" stroke="#5b9bd5" strokeWidth="1.2" strokeDasharray="2 2"/>
+        <path d="M22 28c3-2 6 2 10 0s7 2 10 0" stroke="#5b9bd5" strokeWidth="1.5" fill="none"/>
+        <path d="M24 36c2-1 5 1 8 0s6 1 8 0" stroke="#5b9bd5" strokeWidth="1" fill="none"/>
+        <path d="M2 26c2-1 3 1 4 0M2 32c2-1 3 1 4 0M2 38c2-1 3 1 4 0" stroke="#5b9bd5" strokeWidth="1.5" strokeLinecap="round"/>
+        <path d="M58 26c2-1 3 1 4 0M58 32c2-1 3 1 4 0M58 38c2-1 3 1 4 0" stroke="#5b9bd5" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+    ),
+    msk: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 6c-2 0-4 2-4 5v14c0 2-3 4-3 8s3 6 3 8v14c0 3 2 5 4 5" stroke={c} strokeWidth="2.5" fill="#e8ddd0" strokeLinecap="round"/>
+        <path d="M40 6c2 0 4 2 4 5v14c0 2 3 4 3 8s-3 6-3 8v14c0 3-2 5-4 5" stroke={c} strokeWidth="2.5" fill="#e8ddd0" strokeLinecap="round"/>
+        <ellipse cx="32" cy="11" rx="10" ry="5" fill="#f5c242" stroke={c} strokeWidth="2"/>
+        <ellipse cx="32" cy="53" rx="10" ry="5" fill="#f5c242" stroke={c} strokeWidth="2"/>
+        <circle cx="32" cy="32" r="6" fill="none" stroke={c} strokeWidth="1.5" strokeDasharray="3 2"/>
+        <line x1="24" y1="32" x2="40" y2="32" stroke={c} strokeWidth="1.5"/>
+        <circle cx="20" cy="32" r="2.5" fill="#5b9bd5" stroke={c} strokeWidth="1"/>
+        <circle cx="44" cy="32" r="2.5" fill="#5b9bd5" stroke={c} strokeWidth="1"/>
+      </svg>
+    ),
+    chest_xr: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 16c-6 4-8 14-8 22s2 14 6 16h32c4-2 6-8 6-16s-2-18-8-22" stroke={c} strokeWidth="2.5" fill="#e8ddd0" strokeLinejoin="round"/>
+        <path d="M26 14c-4 6-6 14-6 20s1 12 4 14" stroke={c} strokeWidth="2" fill="#dce8f5" strokeLinejoin="round"/>
+        <path d="M38 14c4 6 6 14 6 20s-1 12-4 14" stroke={c} strokeWidth="2" fill="#dce8f5" strokeLinejoin="round"/>
+        <path d="M26 14h12" stroke={c} strokeWidth="2" strokeLinecap="round"/>
+        <line x1="32" y1="14" x2="32" y2="50" stroke={c} strokeWidth="1.2" strokeDasharray="3 2"/>
+        <path d="M16 38h12M36 38h12" stroke={c} strokeWidth="1" strokeDasharray="2 2"/>
+        <circle cx="32" cy="26" r="4" fill="none" stroke="#c0392b" strokeWidth="1.5"/>
+        <path d="M32 8v6M28 10l4 4 4-4" stroke={c} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    ),
+    chest_ct: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="24" stroke={c} strokeWidth="2.5" fill="#e8ddd0"/>
+        <circle cx="32" cy="32" r="17" stroke={c} strokeWidth="1.5" fill="#dce8f5"/>
+        <path d="M22 26c2 4 4 8 10 6s8-2 10 2" stroke={c} strokeWidth="1.5" fill="none"/>
+        <path d="M22 36c3 2 6-2 10 0s7 2 10 0" stroke={c} strokeWidth="1.5" fill="none"/>
+        <circle cx="32" cy="32" r="4" fill="none" stroke="#c0392b" strokeWidth="1.8"/>
+        <line x1="32" y1="8" x2="32" y2="15" stroke={c} strokeWidth="2" strokeLinecap="round"/>
+        <line x1="32" y1="49" x2="32" y2="56" stroke={c} strokeWidth="2" strokeLinecap="round"/>
+        <line x1="8" y1="32" x2="15" y2="32" stroke={c} strokeWidth="2" strokeLinecap="round"/>
+        <line x1="49" y1="32" x2="56" y2="32" stroke={c} strokeWidth="2" strokeLinecap="round"/>
+        <path d="M12.7 12.7l5 5M46.3 46.3l5 5M12.7 51.3l5-5M46.3 17.7l5-5" stroke={c} strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+    ),
+    body_ct: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 6h20v4c0 2-3 4-3 6v6c2 2 5 4 5 10s-2 8-4 12c0 4 2 8 2 12v2H22v-2c0-4 2-8 2-12-2-4-4-6-4-12s3-8 5-10v-6c0-2-3-4-3-6V6z" fill="#e8ddd0" stroke={c} strokeWidth="2.5" strokeLinejoin="round"/>
+        <ellipse cx="32" cy="28" rx="6" ry="4" fill="#dce8f5" stroke={c} strokeWidth="1.2"/>
+        <ellipse cx="28" cy="38" rx="3" ry="4" fill="#f5c242" stroke={c} strokeWidth="1"/>
+        <ellipse cx="36" cy="38" rx="3" ry="4" fill="#f5c242" stroke={c} strokeWidth="1"/>
+        <path d="M26 20h12" stroke={c} strokeWidth="1" strokeDasharray="2 2"/>
+        <path d="M24 46h16" stroke={c} strokeWidth="1" strokeDasharray="2 2"/>
+        <circle cx="32" cy="52" r="2.5" fill="#5b9bd5" stroke={c} strokeWidth="1"/>
+      </svg>
+    ),
+    kub: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="4" width="44" height="56" rx="4" fill="#1a1a2e" stroke={c} strokeWidth="2"/>
+        <rect x="14" y="8" width="36" height="48" rx="2" fill="#dce8f5"/>
+        <ellipse cx="32" cy="24" rx="10" ry="8" fill="none" stroke={c} strokeWidth="1.5" strokeDasharray="3 2"/>
+        <path d="M24 34c2 6 4 10 8 12s6-6 8-12" stroke={c} strokeWidth="1.5" fill="none"/>
+        <circle cx="24" cy="40" r="4" fill="none" stroke={c} strokeWidth="1.2"/>
+        <circle cx="40" cy="40" r="4" fill="none" stroke={c} strokeWidth="1.2"/>
+        <path d="M28 22h8M32 18v8" stroke="#c0392b" strokeWidth="1" strokeLinecap="round"/>
+        <rect x="14" y="50" width="36" height="4" rx="1" fill={c} opacity="0.15"/>
+      </svg>
+    ),
+    ultrasound: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 8h16l4 8v36c0 3-2 6-6 6h-12c-4 0-6-3-6-6V16l4-8z" fill="#e8ddd0" stroke={c} strokeWidth="2.5" strokeLinejoin="round"/>
+        <rect x="26" y="12" width="12" height="8" rx="2" fill="#1a1a2e"/>
+        <rect x="27" y="13" width="10" height="6" rx="1" fill="#dce8f5"/>
+        <path d="M30 14c1 2 2 3 4 2" stroke="#5b9bd5" strokeWidth="1"/>
+        <ellipse cx="32" cy="44" rx="4" ry="4" fill={c} opacity="0.15"/>
+        <path d="M18 18c-4 4-6 10-6 16" stroke="#5b9bd5" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M14 16c-5 5-8 13-8 20" stroke="#5b9bd5" strokeWidth="1.5" fill="none" strokeLinecap="round" opacity="0.5"/>
+        <path d="M46 18c4 4 6 10 6 16" stroke="#5b9bd5" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M50 16c5 5 8 13 8 20" stroke="#5b9bd5" strokeWidth="1.5" fill="none" strokeLinecap="round" opacity="0.5"/>
+        <circle cx="32" cy="30" r="1.5" fill={c}/>
+        <circle cx="32" cy="36" r="1.5" fill={c}/>
+      </svg>
+    ),
+    peds: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="18" r="12" fill="#e8ddd0" stroke={c} strokeWidth="2.5"/>
+        <circle cx="27" cy="16" r="2" fill={c}/>
+        <circle cx="37" cy="16" r="2" fill={c}/>
+        <path d="M28 22c2 2 6 2 8 0" stroke={c} strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+        <path d="M22 30v20c0 4 2 6 4 8h12c2-2 4-4 4-8V30" stroke={c} strokeWidth="2.5" fill="#e8ddd0" strokeLinejoin="round"/>
+        <path d="M18 34l-6 10M46 34l6 10" stroke={c} strokeWidth="2.5" strokeLinecap="round"/>
+        <path d="M26 58l-2 4M38 58l2 4" stroke={c} strokeWidth="2.5" strokeLinecap="round"/>
+        <circle cx="32" cy="40" r="4" fill="#f5c242" stroke={c} strokeWidth="1.2"/>
+        <path d="M30 39l2 2 2-2" stroke={c} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M20 10c-1-4 2-8 6-9M44 10c1-4-2-8-6-9" stroke={c} strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+      </svg>
+    ),
+    special: (
+      <svg width={s} height={s} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 4l8 16 18 3-13 12 3 18-16-8-16 8 3-18L6 23l18-3z" fill="#f5c242" stroke={c} strokeWidth="2.5" strokeLinejoin="round"/>
+        <circle cx="32" cy="30" r="8" fill="#fff" stroke={c} strokeWidth="1.5"/>
+        <path d="M29 28l3 3 5-6" stroke="#2e8b57" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    ),
+  };
+  return icons[id] || <span style={{fontSize: s}}>{id}</span>;
+}
+
+// ─── Data: Radiology cases organised by subspecialty ───
+const CATEGORIES = [
+  {
+    id: "neuro_ct",
+    title: "Neuro CT",
+    icon: "neuro_ct",
+    subspecialty: "Neuroradiology & Emergency Radiology",
+    modality: "CT",
+    cases: [
+      // Stroke & Vascular - Level I (core emergency)
+      { name: "ACA and MCA territory infarct with dense MCA", level: "I" },
+      { name: "ACA territory infarct", level: "I" },
+      { name: "Acute right MCA territory infarct (dense vessel sign)", level: "I" },
+      { name: "MCA territory infarct", level: "I" },
+      { name: "Small left MCA territory infarct", level: "I" },
+      { name: "Insular ribbon sign", level: "I" },
+      { name: "Cardioembolic infarcts", level: "I" },
+      { name: "Internal capsule lacunar infarct", level: "I" },
+      { name: "Lacunar infarct", level: "I" },
+      { name: "PCA infarct", level: "I" },
+      { name: "Posterior Inferior Cerebellar (PICA) Infarct", level: "I" },
+      { name: "Superior cerebellar artery infarct", level: "I" },
+      { name: "Watershed infarcts", level: "I" },
+      { name: "Watershed territory ischemia", level: "I" },
+      { name: "Deep venous infarct", level: "II" },
+      { name: "Hemorrhagic conversion of an infarct", level: "I" },
+      { name: "PCA territory infarcts, basilar thrombus", level: "II" },
+      { name: "Artery of Percheron infarct", level: "II" },
+      { name: "Sulcal Effacement & Loss of Cortical Grey/White Differentiation", level: "I" },
+      { name: "Blurred Basal Ganglia Outline", level: "I" },
+      // Hemorrhage - Level I
+      { name: "Subarachnoid hemorrhage", level: "I" },
+      { name: "Subarachnoid hemorrhage in the interpeduncular fossa", level: "I" },
+      { name: "Subdural hematoma", level: "I" },
+      { name: "Hyperacute subdural hemorrhage", level: "I" },
+      { name: "Mixed density acute subdural hematoma", level: "I" },
+      { name: "Epidural hematoma", level: "I" },
+      { name: "Intraventricular hemorrhage", level: "I" },
+      { name: "Multicompartment hemorrhage", level: "I" },
+      { name: "Hypertensive basal ganglia hemorrhage", level: "I" },
+      { name: "Hypertensive hemorrhage", level: "I" },
+      { name: "Hemorrhagic metastasis", level: "II" },
+      { name: "Cerebral amyloid angiopathy hemorrhage", level: "II" },
+      { name: "Perimesencephalic non-aneurysmal subarachnoid hemorrhage", level: "II" },
+      { name: "Petechial hemorrhage vs cortical laminar necrosis", level: "II" },
+      // Aneurysms
+      { name: "Aneurysm", level: "I" },
+      { name: "Anterior cerebral artery aneurysm rupture", level: "I" },
+      { name: "Basilar aneurysm rupture", level: "I" },
+      { name: "MCA aneurysm rupture", level: "I" },
+      { name: "Ruptured PICA aneurysm", level: "II" },
+      // Venous thrombosis
+      { name: "Dural venous sinus thrombosis", level: "I" },
+      { name: "Dural venous and cavernous sinus thrombosis, ACA aneurysm", level: "II" },
+      { name: "Extensive sinus thrombosis", level: "I" },
+      { name: "Sinus thrombosis & hemorrhagic transformation", level: "II" },
+      { name: "Internal cerebral vein thrombosis & thalamic infarct", level: "II" },
+      { name: "Hemorrhagic transformation of deep vein thrombosis", level: "II" },
+      { name: "Basilar artery thrombosis", level: "I" },
+      // Herniation / Edema
+      { name: "Subfalcine herniation", level: "I" },
+      { name: "Transtentorial herniation", level: "I" },
+      { name: "Tonsillar herniation", level: "I" },
+      { name: "Uncal herniation", level: "I" },
+      { name: "Tumor, edema, herniation", level: "I" },
+      { name: "Diffuse cerebral edema", level: "I" },
+      { name: "Vasogenic edema", level: "I" },
+      { name: "Cerebral edema in kid", level: "I" },
+      { name: "Hydrocephalus", level: "I" },
+      { name: "Normal pressure hydrocephalus (NPH)", level: "II" },
+      { name: "Ventricular entrapment & transependymal flow", level: "II" },
+      { name: "Hydrocephalus & racemose neurocysticercosis", level: "II" },
+      // Hypoxic/ischemic
+      { name: "Hypoxic ischemic encephalopathy", level: "I" },
+      { name: "Hypoxic-ischemic encephalopathy (HIE)", level: "I" },
+      { name: "Hypoxic/ischemic injury, adult", level: "I" },
+      { name: "Posterior reversible encephalopathy syndrome (PRES)", level: "II" },
+      { name: "Reversible cerebral vasoconstriction syndrome (RCVS)", level: "II" },
+      // Infections
+      { name: "Brain abscess", level: "I" },
+      { name: "Cerebellitis", level: "II" },
+      { name: "Herpes encephalitis", level: "I" },
+      { name: "Invasive fungal sinusitis", level: "II" },
+      { name: "Subdural empyema and epidural abscess", level: "I" },
+      { name: "Epidural abscess", level: "I" },
+      // Head & Neck
+      { name: "Epiglottitis", level: "I" },
+      { name: "Ludwig angina", level: "I" },
+      { name: "Ludwig angina with abscess", level: "I" },
+      { name: "Retropharyngeal abscess", level: "I" },
+      { name: "Peritonsillar abscess", level: "I" },
+      { name: "Tonsillitis", level: "I" },
+      { name: "Tonsillitis and adenoiditis", level: "I" },
+      { name: "Tonsillitis with abscess", level: "I" },
+      { name: "Parotiditis", level: "I" },
+      { name: "Parotid lesions", level: "II" },
+      { name: "Sialoadenitis", level: "I" },
+      { name: "Submandibular sialoadenitis", level: "I" },
+      { name: "Dacryocystitis", level: "II" },
+      { name: "Otomastoiditis", level: "I" },
+      { name: "Lemierre syndrome", level: "II" },
+      { name: "Suppurative lymphadenitis", level: "I" },
+      { name: "Suppurative lymphadenitis with descending mediastinitis", level: "II" },
+      { name: "Descending necrotizing mediastinitis", level: "II" },
+      { name: "Catheter-associated thrombophlebitis", level: "II" },
+      { name: "Thrombophlebitis", level: "II" },
+      { name: "Septic thrombophlebitis", level: "II" },
+      { name: "Periorbital cellulitis with cavernous sinus thrombosis", level: "II" },
+      { name: "Metastatic head and neck cancer", level: "II" },
+      { name: "Odontogenic subperiosteal abscess", level: "II" },
+      { name: "Retropharyngeal edema", level: "I" },
+      { name: "Prevertebral edema", level: "I" },
+      { name: "Prevertebral hematoma", level: "I" },
+      { name: "Angioedema", level: "I" },
+      { name: "Calcific tendinitis of the longus colli", level: "II" },
+      { name: "Calcific tendinitis of the longus colli muscle", level: "II" },
+      { name: "Subperiosteal orbital abscess", level: "II" },
+      { name: "Discitis with prevertebral abscess", level: "II" },
+      { name: "Pineal lesion", level: "II" },
+      { name: "Spinal Mets with epidural extension", level: "II" },
+      { name: "Spinal epidural hematoma", level: "I" },
+      { name: "Demyelinating disease", level: "II" },
+      // Orbits
+      { name: "Globe Rupture", level: "I" },
+      { name: "Globe rupture", level: "I" },
+      { name: "Globe rupture with foreign body", level: "I" },
+      { name: "Lens dislocation", level: "I" },
+      { name: "Orbital blowout fracture", level: "I" },
+      { name: "Orbital blowout fracture with extraocular muscle entrapment", level: "I" },
+      { name: "Orbital foreign body", level: "I" },
+      { name: "Orbital pseudotumor", level: "II" },
+      { name: "Traumatic Retinal detachment", level: "I" },
+      { name: "Vitreous hemorrhage", level: "I" },
+      { name: "Superior orbital fissure fracture", level: "II" },
+      { name: "Calcific Scleral Plaques", level: "II" },
+      { name: "Optic Disc Drusen", level: "II" },
+      { name: "Inferior Oblique Muscle", level: "II" },
+      { name: "Trochlear Calcification", level: "II" },
+      // Facial fractures
+      { name: "Le Fort I", level: "I" },
+      { name: "Le Fort type II", level: "I" },
+      { name: "LeFort type III", level: "I" },
+      { name: "Zygomaticomaxillary complex (ZMC) fracture", level: "I" },
+      { name: "Nasoorbitoethmoid fracture", level: "I" },
+      { name: "Extensive facial smash", level: "I" },
+      { name: "Facial crush injury", level: "I" },
+      { name: "Midface smash", level: "I" },
+      { name: "Mandible fracture & dislocation", level: "I" },
+      { name: "Mandibular fracture", level: "I" },
+      { name: "Nasal bone fracture", level: "I" },
+      { name: "Nasal septal perforation", level: "II" },
+      { name: "Nasolacrimal duct injury", level: "II" },
+      { name: "Dental fracture", level: "I" },
+      { name: "Calvarial fracture", level: "I" },
+      { name: "Temporal bone fracture", level: "I" },
+      { name: "Temporal bone fracture with ossicular disruption", level: "II" },
+      { name: "Temporal bone fractures", level: "I" },
+      { name: "Otic capsule involving temporal bone fracture and tonsillar herniation", level: "II" },
+      { name: "Penetrating injury", level: "I" },
+      { name: "Scalp contusion", level: "I" },
+      { name: "Hyoid bone & thyroid cartilage fractures", level: "I" },
+      { name: "Trapdoor fracture", level: "I" },
+      { name: "Diffuse Axonal Injury", level: "I" },
+      { name: "Non-accidental trauma (NAT)", level: "I" },
+      { name: "Nonaccidental trauma", level: "I" },
+      // Spine
+      { name: "Burst fracture", level: "I" },
+      { name: "C2 fracture", level: "I" },
+      { name: "Chance fracture", level: "I" },
+      { name: "Compression fractures", level: "I" },
+      { name: "Compression fractures & subtle facet widening", level: "I" },
+      { name: "Subtle compression fxs", level: "I" },
+      { name: "Hangman fracture", level: "I" },
+      { name: "Jefferson fracture", level: "I" },
+      { name: "Jefferson & odontoid fracture", level: "I" },
+      { name: "Jefferson, odontoid fxs, epidural hematoma", level: "I" },
+      { name: "Odontoid fracture", level: "I" },
+      { name: "Odontoid & T spine fxs", level: "I" },
+      { name: "Type III odontoid fracture", level: "I" },
+      { name: "Jumped facet joint", level: "I" },
+      { name: "Jumped facets, facet fx, epidural hematoma", level: "I" },
+      { name: "Perched facet joint", level: "I" },
+      { name: "Unilateral perched facet", level: "I" },
+      { name: "Facet joint widening without fracture", level: "I" },
+      { name: "Teardrop fracture", level: "I" },
+      { name: "Flexion-distraction fracture", level: "I" },
+      { name: "Flexion-distraction injuries", level: "I" },
+      { name: "Extension-distraction injury & ochronosis", level: "II" },
+      { name: "Atlanto-occipital dislocation", level: "I" },
+      { name: "Atlanto-occipital subluxation", level: "I" },
+      { name: "Atlantoaxial rotary fixation", level: "II" },
+      { name: "Cervicothoracic malalignment", level: "I" },
+      { name: "Fracture-subluxation at the craniocervical junction", level: "I" },
+      { name: "Multiple craniocervical junction fractures", level: "I" },
+      { name: "Multiple subtle fxs, malalignment C spine", level: "I" },
+      { name: "Occipital condyle fracture", level: "I" },
+      { name: "Occipital condyle and C5 fractures", level: "I" },
+      { name: "Sacral fracture", level: "I" },
+      { name: "Sacral insufficiency fracture", level: "I" },
+      { name: "Sacral insufficiency fxs", level: "I" },
+      { name: "Spinous process avulsion fracture", level: "I" },
+      { name: "Subtle transverse process fractures", level: "I" },
+      { name: "T spine fx", level: "I" },
+      { name: "Transverse process fracture, pneumomediastinum, and pneumothorax", level: "I" },
+      { name: "Traumatic disc herniation", level: "I" },
+      { name: "Ankylosing spondylitis with fractures", level: "II" },
+      // Mimics & Normals
+      { name: "Arachnoid Granulation Mimicking Thrombus", level: "II" },
+      { name: "Cerebellar Horizontal Fissure (Mimic)", level: "II" },
+      { name: "Choroid Plexus in Foramina of Luschka (Mimic)", level: "II" },
+      { name: "Choroid Plexus in the Temporal Horn (Mimic)", level: "II" },
+      { name: "Congenital Anomalies of C1 (Mimic)", level: "II" },
+      { name: "Cortical Vein Mimicking Hemorrhage", level: "II" },
+      { name: "Ecchordosis Physaliphora", level: "II" },
+      { name: "Enlarged Parietal Foramina (Mimic)", level: "II" },
+      { name: "Flocculus (Mimic)", level: "II" },
+      { name: "Limbus Vertebra", level: "II" },
+      { name: "Mendosal Suture", level: "II" },
+      { name: "Mental Fat Pad", level: "II" },
+      { name: "Occipital Condyle Notch", level: "II" },
+      { name: "Pseudo-Subarachnoid Hemorrhage", level: "II" },
+      { name: "Pseudosubluxation", level: "I" },
+      { name: "Tornwaldt Cyst", level: "II" },
+      { name: "Wormian bones", level: "II" },
+      { name: "metopic suture", level: "I" },
+      { name: "Benign enlargement of the subarachnoid space in infancy (BESSI)", level: "I" },
+      { name: "Benign enlargement of the subarachnoid spaces in infancy (BESSI).", level: "I" },
+      { name: "Negative head CT", level: "I" },
+      { name: "No acute fracture or malalignment", level: "I" },
+      { name: "Normal", level: "I" },
+      { name: "Normal Head CT", level: "I" },
+      { name: "Normal pediatric brain", level: "I" },
+      { name: "Normal pediatric neck", level: "I" },
+      // Cavernomas
+      { name: "Cavernomas", level: "II" },
+      { name: "Cavernous malformation", level: "II" },
+    ]
+  },
+  {
+    id: "neuro_mri",
+    title: "Neuro MRI",
+    icon: "neuro_mri",
+    subspecialty: "Neuroradiology",
+    modality: "MRI",
+    cases: [
+      // Stroke & Vascular
+      { name: "Thrombotic stroke", level: "I" },
+      { name: "Hemorrhagic stroke", level: "I" },
+      { name: "Infarcts with petechial hemorrhage", level: "I" },
+      { name: "Watershed strokes", level: "I" },
+      { name: "Internal carotid artery occlusion", level: "I" },
+      { name: "Bilateral internal carotid artery occlusion", level: "II" },
+      { name: "Venous sinus thrombosis", level: "I" },
+      { name: "Arteriovenous malformation (AVM)", level: "II" },
+      { name: "Developmental venous anomaly (DVA)", level: "I" },
+      { name: "Cerebral cavernous malformations (cavernomas)", level: "II" },
+      { name: "Vein of Galen aneurysmal malformation", level: "II" },
+      { name: "Spinal dural arteriovenous fistula", level: "II" },
+      { name: "Hemangioblastomas", level: "II" },
+      { name: "Cerebral amyloid angiopathy", level: "II" },
+      { name: "Amyloid angiopathy with superficial siderosis", level: "II" },
+      // Demyelinating / Inflammatory
+      { name: "Multiple sclerosis", level: "I" },
+      { name: "Multiple sclerosis with active demyelination", level: "I" },
+      { name: "Acute disseminated encephalomyelitis (ADEM)", level: "I" },
+      { name: "Neuromyelitis optica (NMO)", level: "II" },
+      { name: "Anti-MOG", level: "II" },
+      { name: "Balo concentric sclerosis", level: "II" },
+      { name: "Chronic inflammatory demyelinating polyneuropathy (CIDP)", level: "II" },
+      { name: "Chronic lymphocytic inflammation with pontine perivascular enhancement responsive to steroids (CLIPPERS)", level: "II" },
+      { name: "Progressive multifocal leukoencephalopathy (PML)", level: "II" },
+      { name: "Osmotic demyelination", level: "I" },
+      { name: "Osmotic demyelination and possible Wernicke encephalopathy", level: "II" },
+      { name: "Behçet disease", level: "II" },
+      { name: "Neurosarcoidosis", level: "II" },
+      { name: "Transverse myelitis", level: "I" },
+      { name: "Optic neuritis", level: "I" },
+      { name: "Immune reconstitution inflammatory syndrome (IRIS)", level: "II" },
+      // Infections
+      { name: "Cerebral abscess", level: "I" },
+      { name: "Cerebritis", level: "I" },
+      { name: "Abscess/cerebritis, meningitis, cytotoxic lesion of the corpus callosum (CLOCC)", level: "II" },
+      { name: "Meningitis", level: "I" },
+      { name: "Subtle meningitis", level: "I" },
+      { name: "Meningitis and venous sinus thrombosis", level: "II" },
+      { name: "Meningitis with infarct, arteritis, and venous thrombosis", level: "II" },
+      { name: "Meningoencephalitis", level: "I" },
+      { name: "Complicated frontal sinusitis with subdural empyema", level: "I" },
+      { name: "Frontal sinusitis with epidural abscess and subgaleal abscess", level: "I" },
+      { name: "Cavernous sinus thrombosis and invasive mucormycosis", level: "II" },
+      { name: "Cryptococcal meningitis", level: "II" },
+      { name: "Neurocysticercosis", level: "II" },
+      { name: "Neurotoxoplasmosis", level: "II" },
+      { name: "Tuberculous meningitis", level: "II" },
+      { name: "Tuberculous spondylitis", level: "II" },
+      { name: "Leptomeningeal disease", level: "II" },
+      { name: "Leptomeningeal metastatic disease", level: "II" },
+      { name: "Leptomeningeal metastatic disease with arachnoiditis", level: "II" },
+      { name: "Ventriculitis", level: "II" },
+      { name: "Ventriculitis, skull base osteomyelitis, dural venous sinus thrombosis, hydrocephalus", level: "II" },
+      { name: "Discitis/osteomyelitis", level: "I" },
+      { name: "Discitis/osteomyelitis, septic facet arthritis, and epidural abscess", level: "II" },
+      { name: "Septic facet arthritis", level: "II" },
+      { name: "Septic facet arthritis and renal/perinephric abscesses", level: "II" },
+      { name: "Arachnoiditis", level: "II" },
+      // Tumours
+      { name: "High grade glioma", level: "I" },
+      { name: "Low grade glioma", level: "I" },
+      { name: "Low grade glioma vs encephalitis", level: "II" },
+      { name: "Brain metastases", level: "I" },
+      { name: "Ependymoma and neurofibromatosis type 2", level: "II" },
+      { name: "Spinal astrocytoma", level: "II" },
+      { name: "Spinal ependymoma", level: "II" },
+      { name: "Spinal meningioma", level: "II" },
+      { name: "Langerhans cell histiocytosis (LCH)", level: "II" },
+      { name: "Pituitary apoplexy", level: "II" },
+      { name: "Lymphocytic hypophysitis", level: "II" },
+      { name: "Incidental parotid lesion", level: "II" },
+      // Hypoxic / Metabolic
+      { name: "Hypoxic ischemic encephalopathy (adult)", level: "I" },
+      { name: "Hypoxic ischemic encephalopathy (child)", level: "I" },
+      { name: "Hypoxic-ischemic encephalopathy (child) with retinal hemorrhage", level: "I" },
+      { name: "Carbon monoxide toxicity", level: "I" },
+      { name: "Hyperammonemic encephalopathy", level: "II" },
+      { name: "Hyperglycemic hemichorea", level: "II" },
+      { name: "Wernicke encephalopathy", level: "I" },
+      { name: "Creutzfeldt-Jakob disease", level: "II" },
+      { name: "Subacute combined degeneration (SCD)", level: "II" },
+      // Trauma
+      { name: "Diffuse axonal injury", level: "I" },
+      { name: "Diffuse axonal injury (DAI), multicompartmental intracranial hemorrhage", level: "I" },
+      { name: "Subarachnoid hemorrhage (SAH)", level: "I" },
+      { name: "Non-accidental trauma", level: "I" },
+      { name: "Newborn intraventricular hemorrhage (IVH), infarcts, seizure, caput succedaneum", level: "I" },
+      { name: "Normal newborn", level: "I" },
+      { name: "Traumatic arterial injury", level: "I" },
+      // Spine trauma / lesions
+      { name: "Cervical spine fracture and ligamentous injury", level: "I" },
+      { name: "Cervical spine ligamentous injury", level: "I" },
+      { name: "Cord contusion, ligamentous injury", level: "I" },
+      { name: "Epidural hematoma and ligamentous injury", level: "I" },
+      { name: "Epidural hematoma, ligamentous injury", level: "I" },
+      { name: "Ligamentous injury and epidural hematoma", level: "I" },
+      { name: "Thoracic spine ligamentous and facet capsular injury", level: "I" },
+      { name: "Flexion-distraction injury (Chance fracture)", level: "I" },
+      { name: "Traumatic disc herniation with spinal cord contusion", level: "I" },
+      { name: "Disc herniation", level: "I" },
+      { name: "Spinal cord infarct", level: "I" },
+      { name: "Fibrocartilaginous embolism (FCE)", level: "II" },
+      { name: "Spinal cord herniation", level: "II" },
+      { name: "Spinal cord laceration", level: "I" },
+      { name: "Spinal cavernoma", level: "II" },
+      { name: "Synovial cyst with cord compression", level: "II" },
+      { name: "Syrinx (syringohydromyelia)", level: "I" },
+      { name: "Terminal ventricle", level: "II" },
+      { name: "Dorsal arachnoid web", level: "II" },
+      { name: "Ankylosing spondylitis", level: "II" },
+      { name: "Atlantooccipital dissociation", level: "I" },
+      { name: "Sacral insufficiency fractures", level: "I" },
+      // Misc
+      { name: "Idiopathic intracranial hypertension (IIH)", level: "I" },
+      { name: "Intracranial hypotension", level: "II" },
+      { name: "Atypical posterior reversible encephalopathy syndrome (PRES)", level: "II" },
+      { name: "Stroke-like migraine attacks after radiation therapy (SMART) syndrome", level: "II" },
+      { name: "Ruptured dermoid cyst", level: "II" },
+      { name: "Retinal detachment", level: "I" },
+      { name: "Ischemic optic neuropathy", level: "II" },
+      { name: "Obstructive hydrocephalus", level: "I" },
+      { name: "CSF pulsation artifact", level: "I" },
+      { name: "Guillain-Barré syndrome", level: "I" },
+      // Non-neuro incidentals in neuro list
+      { name: "Abdominal aortic aneurysm (AAA)", level: "I" },
+      { name: "Ovarian torsion", level: "I" },
+    ]
+  },
+  {
+    id: "msk_xr",
+    title: "MSK Radiographs",
+    icon: "msk",
+    subspecialty: "Musculoskeletal & Emergency Radiology",
+    modality: "X-ray",
+    cases: [
+      // Shoulder
+      { name: "Acromioclavicular separation", level: "I" },
+      { name: "Grade III acromioclavicular (AC) separation", level: "I" },
+      { name: "Grade IV acromioclavicular (AC) separation", level: "II" },
+      { name: "Grade V acromioclavicular (AC) separation", level: "II" },
+      { name: "Anterior shoulder dislocation with Hill-Sachs fracture", level: "I" },
+      { name: "Anterior shoulder dislocation with greater tuberosity fracture", level: "I" },
+      { name: "Inferior shoulder dislocation", level: "I" },
+      { name: "Posterior shoulder dislocation", level: "I" },
+      { name: "Clavicle avulsion fracture", level: "I" },
+      { name: "Clavicle fracture", level: "I" },
+      { name: "Greater tuberosity fracture", level: "I" },
+      { name: "Greater tuberosity fracture and grade II acromioclavicular (AC) separation", level: "I" },
+      { name: "Hill-Sachs fracture", level: "I" },
+      { name: "Humeral head fracture/dislocation", level: "I" },
+      { name: "Surgical neck humeral fracture", level: "I" },
+      { name: "Surgical neck humeral fracture and lung nodule", level: "I" },
+      { name: "Scapular fracture", level: "I" },
+      { name: "Scapulothoracic dissociation", level: "II" },
+      { name: "Chronic rotator cuff tear", level: "I" },
+      { name: "Os acromiale", level: "I" },
+      { name: "Normal reverse total shoulder arthroplasty", level: "I" },
+      // Elbow
+      { name: "Distal humeral fracture", level: "I" },
+      { name: "Elbow fracture/dislocation", level: "I" },
+      { name: "Olecranon fracture", level: "I" },
+      { name: "Olecranon, radial head, and capitellar fractures", level: "I" },
+      { name: "Open elbow fracture/dislocation", level: "I" },
+      { name: "Posterior elbow dislocation", level: "I" },
+      { name: "Radial head fracture", level: "I" },
+      { name: "Radial head fracture and coronoid process fracture", level: "I" },
+      { name: "Radial head/neck fracture", level: "I" },
+      { name: "Radial head/proximal radius fracture", level: "I" },
+      { name: "Radial neck fracture", level: "I" },
+      { name: "Sublime tubercle fracture", level: "II" },
+      { name: "Triceps avulsion fracture", level: "II" },
+      { name: "Galeazzi fracture/dislocation", level: "I" },
+      { name: "Monteggia fracture/dislocation", level: "I" },
+      { name: "Open Monteggia fracture/dislocation", level: "I" },
+      { name: "Osteochondral lesion of the capitellum", level: "II" },
+      { name: "Loose joint bodies", level: "I" },
+      // Wrist & Hand
+      { name: "Barton fracture (Frykman IV)", level: "I" },
+      { name: "Colles fracture (Frykman IV)", level: "I" },
+      { name: "Colles fracture (Frykman V)", level: "I" },
+      { name: "Colles fracture and scapholunate ligament injury", level: "I" },
+      { name: "Distal radial fracture", level: "I" },
+      { name: "Distal radial fracture (Frykman III)", level: "I" },
+      { name: "Distal radial fracture and triquetral fracture", level: "I" },
+      { name: "Reverse Barton fracture (Frykman III)", level: "I" },
+      { name: "Reverse Barton fracture (Frykman VIII)", level: "I" },
+      { name: "Smith fracture (Frykman IV)", level: "I" },
+      { name: "Smith fracture (Frykman VIII)", level: "I" },
+      { name: "Scaphoid waist fracture", level: "I" },
+      { name: "Scaphoid distal tubercle fracture", level: "I" },
+      { name: "Scapholunate ligament injury", level: "I" },
+      { name: "Lunate dislocation", level: "I" },
+      { name: "Perilunate dislocation", level: "I" },
+      { name: "Midcarpal dislocation", level: "II" },
+      { name: "Proximal row carpectomy", level: "II" },
+      { name: "Triquetral fracture", level: "I" },
+      { name: "Bennett fracture", level: "I" },
+      { name: "Rolando fracture", level: "I" },
+      { name: "Boxer's fracture", level: "I" },
+      { name: "Gamekeeper's thumb", level: "I" },
+      { name: "Metacarpal base fracture", level: "I" },
+      { name: "Fifth carpometacarpal (CMC) joint fracture/dislocation", level: "I" },
+      { name: "Fifth PIP joint subluxation", level: "I" },
+      { name: "Fifth proximal phalanx fracture", level: "I" },
+      { name: "Third proximal phalanx fracture", level: "I" },
+      { name: "Mallet finger", level: "I" },
+      { name: "Volar base avulsion fracture", level: "I" },
+      { name: "Volar plate avulsion fracture", level: "I" },
+      { name: "Lunotriquetral coalition", level: "II" },
+      // Pelvis & Hip
+      { name: "Acetabular fracture", level: "I" },
+      { name: "Acetabular fracture (transverse with posterior wall)", level: "I" },
+      { name: "Associated both column acetabular fracture", level: "II" },
+      { name: "Transverse with posterior wall acetabular fracture", level: "I" },
+      { name: "Femoral neck fracture", level: "I" },
+      { name: "Femoral neck stress fracture", level: "I" },
+      { name: "Subcapital femoral neck fracture", level: "I" },
+      { name: "Transcervical femoral neck fracture", level: "I" },
+      { name: "Intertrochanteric femoral fracture", level: "I" },
+      { name: "Greater trochanter fracture", level: "I" },
+      { name: "Atypical femoral fracture", level: "II" },
+      { name: "Pathologic lesser trochanter fracture", level: "I" },
+      { name: "Posterior hip dislocation", level: "I" },
+      { name: "Stable pelvic injury (LC I)", level: "I" },
+      { name: "Stable pelvic ring injury (LC I)", level: "I" },
+      { name: "Unstable pelvic ring injury (APC II)", level: "I" },
+      { name: "Unstable pelvic ring injury (LC II)", level: "I" },
+      { name: "Unstable pelvic ring injury (LC III)", level: "I" },
+      { name: "Vertical shear pelvic ring injury", level: "I" },
+      { name: "Vertical shear pelvic ring injury and associated both column acetabular fracture", level: "II" },
+      { name: "Obturator ring fractures", level: "I" },
+      { name: "Pubic body fracture", level: "I" },
+      { name: "Pelvic hematoma", level: "I" },
+      { name: "Coccyx fracture", level: "I" },
+      { name: "Anterior superior iliac spine (ASIS) avulsion fracture", level: "I" },
+      { name: "Iliac crest avulsion fracture", level: "I" },
+      { name: "Ischial tuberosity avulsion fracture", level: "I" },
+      { name: "Periprosthetic Fracture", level: "I" },
+      { name: "Periprosthetic greater trochanter fracture", level: "I" },
+      { name: "Neuropathic (Charcot) arthropathy", level: "II" },
+      // Knee
+      { name: "Anterior knee dislocation", level: "I" },
+      { name: "Posterior knee dislocation", level: "I" },
+      { name: "Lateral tibial plateau fracture", level: "I" },
+      { name: "Lateral tibial plateau fracture (Schatzker II)", level: "I" },
+      { name: "Tibial plateau fracture", level: "I" },
+      { name: "Tibial plateau fractures (Schatzker V)", level: "I" },
+      { name: "Intraarticular distal femoral fracture", level: "I" },
+      { name: "Distal femoral stress fracture", level: "II" },
+      { name: "Patellar fracture", level: "I" },
+      { name: "Patellar fracture with lipohemarthrosis", level: "I" },
+      { name: "Transverse patellar fracture", level: "I" },
+      { name: "Patellar dislocation", level: "I" },
+      { name: "Transient patellar dislocation with lipohemarthrosis", level: "I" },
+      { name: "Patellar tendon rupture", level: "I" },
+      { name: "Quadriceps tendon avulsion fracture", level: "I" },
+      { name: "Lipohemarthrosis", level: "I" },
+      { name: "Lateral femoral notch sign with ACL graft tear", level: "I" },
+      { name: "Lateral femoral notch sign with ACL tear", level: "I" },
+      { name: "Segond fracture", level: "I" },
+      { name: "Fibular head and Segond avulsion fractures", level: "I" },
+      { name: "Fibular head/neck fracture", level: "I" },
+      { name: "Medial patellofemoral ligament (MPFL) avulsion fracture", level: "I" },
+      { name: "Arcuate complex avulsion fracture", level: "II" },
+      { name: "Osteochondral Lesion", level: "I" },
+      { name: "Osteochondral lesion (OCL)", level: "I" },
+      { name: "Osteochondral lesion (OCL) with displaced fragment", level: "II" },
+      { name: "Subchondral cysts", level: "I" },
+      // Ankle & Foot
+      { name: "Weber type A ankle fracture", level: "I" },
+      { name: "Weber type B ankle fracture", level: "I" },
+      { name: "Weber type C ankle fracture", level: "I" },
+      { name: "Weber type C fracture", level: "I" },
+      { name: "Pilon fracture", level: "I" },
+      { name: "Maisonneuve fracture", level: "I" },
+      { name: "Anterior-inferior tibiofibular ligament (AITFL) avulsion fracture", level: "I" },
+      { name: "Tibiotalar joint dislocation", level: "I" },
+      { name: "Calcaneal fracture", level: "I" },
+      { name: "Calcaneal and talar stress fractures and Weber type B ankle fracture", level: "I" },
+      { name: "Anterior process of calcaneus fracture", level: "I" },
+      { name: "Base of fifth metatarsal avulsion fracture", level: "I" },
+      { name: "Base of fifth metatarsal fracture and anterior process of calcaneus fracture", level: "I" },
+      { name: "Jones fracture", level: "I" },
+      { name: "Jones fracture and cuboid fracture", level: "I" },
+      { name: "Lisfranc fracture/subluxation", level: "I" },
+      { name: "Lisfranc injury and dorsal talar avulsion fracture", level: "I" },
+      { name: "Divergent Lisfranc fracture/dislocation", level: "I" },
+      { name: "Chopart dislocation", level: "II" },
+      { name: "Lateral process of talus fracture", level: "I" },
+      { name: "Dorsal talar avulsion fracture", level: "I" },
+      { name: "Osteochondral lesion (OCL) of the talar dome", level: "I" },
+      { name: "Stress fracture", level: "I" },
+      { name: "Freiberg infraction", level: "II" },
+      { name: "Achilles tendinitis/tear", level: "I" },
+      { name: "Achilles tendon avulsion", level: "I" },
+      { name: "Lumbar compression fracture", level: "I" },
+      // Misc
+      { name: "Rib fractures", level: "I" },
+      { name: "Rib fractures and pneumothorax", level: "I" },
+      { name: "Pneumothorax", level: "I" },
+      { name: "Soft Tissue Hematoma", level: "I" },
+      { name: "No acute findings", level: "I" },
+      { name: "No acute osseous findings", level: "I" },
+    ]
+  },
+  {
+    id: "chest_xr",
+    title: "Chest Radiographs",
+    icon: "chest_xr",
+    subspecialty: "Thoracic & Cardiovascular Radiology",
+    modality: "X-ray",
+    cases: [
+      // Pneumonia / Infection
+      { name: "Right lower lobe pneumonia", level: "I" },
+      { name: "Right upper lobe pneumonia", level: "I" },
+      { name: "Left lower lobe pneumonia", level: "I" },
+      { name: "Aspiration pneumonia", level: "I" },
+      { name: "Aspergillus pneumonia", level: "II" },
+      { name: "Fungal pneumonia", level: "II" },
+      { name: "Angioinvasive aspergillosis", level: "II" },
+      { name: "Allergic bronchopulmonary aspergillosis", level: "II" },
+      { name: "Chemical pneumonitis", level: "I" },
+      { name: "Inhalational injury", level: "I" },
+      { name: "Lung Abscess", level: "I" },
+      { name: "Septic emboli", level: "I" },
+      { name: "Septic embolic disease", level: "I" },
+      { name: "Miliary pattern of nodularity", level: "I" },
+      // Collapse / Mass
+      { name: "Left lower lobe collapse", level: "I" },
+      { name: "Left upper lobe collapse", level: "I" },
+      { name: "Right lower lobe collapse", level: "I" },
+      { name: "Right middle lobe collapse", level: "I" },
+      { name: "Right middle and lower lobe collapse", level: "I" },
+      { name: "Right upper lobe collapse", level: "I" },
+      { name: "Lung mass", level: "I" },
+      { name: "Lung nodule", level: "I" },
+      { name: "Metastatic colon cancer", level: "I" },
+      { name: "Metastatic left pleural mass", level: "II" },
+      { name: "Esophageal cancer", level: "II" },
+      // Pleural
+      { name: "Simple pleural effusion", level: "I" },
+      { name: "Layering pleural effusion", level: "I" },
+      { name: "Loculated pleural effusion", level: "I" },
+      { name: "Empyema", level: "I" },
+      { name: "Spontaneous pneumothorax", level: "I" },
+      { name: "Tension pneumothorax", level: "I" },
+      { name: "Loculated pneumothorax", level: "I" },
+      { name: "Trace pneumothorax", level: "I" },
+      { name: "Bronchopleural fistula", level: "II" },
+      { name: "Fibrothorax", level: "II" },
+      { name: "Pleural plaques", level: "I" },
+      { name: "Asbestosis", level: "II" },
+      // Pulmonary edema / cardiac
+      { name: "Pulmonary Edema", level: "I" },
+      { name: "Interstitial pulmonary edema", level: "I" },
+      { name: "Batwing pattern edema", level: "I" },
+      { name: "Edema (Kerley-B Lines)", level: "I" },
+      { name: "Edema superimposed on emphysema", level: "I" },
+      { name: "Acute respiratory distress syndrome (ARDS)", level: "I" },
+      { name: "Acute mitral regurgitation", level: "I" },
+      { name: "Left atrial enlargement", level: "I" },
+      { name: "Left Ventricular Aneurysm", level: "II" },
+      { name: "Pericardial effusion", level: "I" },
+      { name: "Pneumopericardium", level: "I" },
+      // ILD
+      { name: "Nonspecific interstitial pneumonia (NSIP)", level: "II" },
+      { name: "Lymphangiomyomatosis (LAM)", level: "II" },
+      { name: "Sarcoidosis", level: "I" },
+      { name: "Cystic fibrosis", level: "I" },
+      // Mediastinum
+      { name: "Anterior mediastinal mass", level: "I" },
+      { name: "Anterior mediastinal mass (retrosternal thyroid mass)", level: "I" },
+      { name: "Middle mediastinal mass", level: "I" },
+      { name: "Posterior mediastinal mass", level: "I" },
+      { name: "Thymoma", level: "II" },
+      { name: "Hilar & AP window adenopathy", level: "I" },
+      { name: "Paratracheal adenopathy", level: "I" },
+      { name: "Mediastinititis", level: "II" },
+      { name: "Pneumothorax/mediastinum", level: "I" },
+      // Aortic / Vascular
+      { name: "Aortic Dissection", level: "I" },
+      { name: "Aortic tear", level: "I" },
+      { name: "Ascending aortic aneurysm", level: "I" },
+      { name: "Descending aortic aneurysm", level: "I" },
+      { name: "Traumatic aortic injury", level: "I" },
+      { name: "Left SVC (and ARDS)", level: "II" },
+      { name: "Tortous Aorta (Hypertensive Changes)", level: "I" },
+      { name: "Tortuous Thoracic Aorta", level: "I" },
+      // Diaphragm / GI
+      { name: "Diaphragmatic rupture", level: "I" },
+      { name: "Hiatal hernia", level: "I" },
+      { name: "Paraesophageal hernia", level: "II" },
+      { name: "Morgagni hernia", level: "II" },
+      { name: "Achalasia", level: "II" },
+      // Devices / Other
+      { name: "Malpositioned central venous catheter", level: "I" },
+      { name: "Fractured ventriculoperitoneal shunt (VP shunt)", level: "I" },
+      { name: "Foreign body", level: "I" },
+      { name: "Pectus excavatum", level: "I" },
+      { name: "Sternal fracture", level: "I" },
+      { name: "Acute rib fracture", level: "I" },
+      { name: "Vertebral lesion (on chest radiograph)", level: "I" },
+      { name: "Skin fold", level: "I" },
+      { name: "Normal (prominent pericardial fat)", level: "I" },
+      { name: "Prominent pericardial fat", level: "I" },
+    ]
+  },
+  {
+    id: "chest_ct",
+    title: "Chest CT",
+    icon: "chest_ct",
+    subspecialty: "Thoracic & Cardiovascular Radiology",
+    modality: "CT",
+    cases: [
+      { name: "Pulmonary embolism", level: "I" },
+      { name: "Pulmonary embolism (septic)", level: "I" },
+      { name: "Subsegmental pulmonary embolism and left ventricular pseudoaneurysm", level: "II" },
+      { name: "Pulmonary fat embolism", level: "II" },
+      { name: "Aortic dissection", level: "I" },
+      { name: "Aortic dissection (Stanford type B)", level: "I" },
+      { name: "Type A aortic dissection", level: "I" },
+      { name: "Aortic intramural hematoma and Penetrating atherosclerotic ulcer", level: "I" },
+      { name: "Aortic intramural hematoma and pseudoaneurysm", level: "I" },
+      { name: "Aortic endoleak", level: "II" },
+      { name: "Type III aortic endoleak and subclavian steal", level: "II" },
+      { name: "Acute traumatic aortic injury", level: "I" },
+      { name: "Acute traumatic aortic injury, hepatic laceration, splenic laceration, renal laceration", level: "I" },
+      { name: "Tension pneumothorax and acute traumatic aortic injury", level: "I" },
+      { name: "Marfan syndrome with annuloaortic ectasia", level: "II" },
+      { name: "Lobar pneumonia", level: "I" },
+      { name: "Lobar pneumonia (Klebsiella)", level: "I" },
+      { name: "Atypical pneumonia", level: "I" },
+      { name: "Bronchitis and Bronchopneumonia", level: "I" },
+      { name: "Cryptogenic organizing pneumonia", level: "II" },
+      { name: "Mixed bacterial and fungal pneumonia", level: "II" },
+      { name: "Pneumocystis pneumonia", level: "II" },
+      { name: "Pulmonary tuberculosis", level: "I" },
+      { name: "Mycobacterium avium intracellulare infection", level: "II" },
+      { name: "Cavitary mycobacterium avium intercellulare infection", level: "II" },
+      { name: "Pulmonary abscess", level: "I" },
+      { name: "Empyema and lung abscesses", level: "I" },
+      { name: "Empyema necessitans and septic embolic disease", level: "II" },
+      { name: "Necrotizing pneumonia with pseudoaneurysm", level: "II" },
+      { name: "Endocarditis with septic embolic disease and pericardial effusion", level: "II" },
+      { name: "Pulmonary edema", level: "I" },
+      { name: "Malarial infection with pulmonary edema, ARDS", level: "II" },
+      { name: "Diffuse alveolar hemorrhage", level: "I" },
+      { name: "Aspiration", level: "I" },
+      { name: "Aspiration and pericardial effusion", level: "I" },
+      { name: "Left atrial thrombus, Lung cancer", level: "II" },
+      { name: "Left ventricular aneurysm", level: "II" },
+      { name: "Left ventricular false aneurysm", level: "II" },
+      { name: "Left ventricular true aneurysm", level: "II" },
+      { name: "Air-trapping", level: "I" },
+      { name: "Panlobular emphysema", level: "I" },
+      { name: "Respiratory bronchiolitis and left SVC", level: "II" },
+      { name: "Esophageal perforation (Boerhaave syndrome)", level: "I" },
+      { name: "Acquired tracheal stenosis", level: "I" },
+      { name: "Tracheitis", level: "I" },
+      { name: "Tracheobronchomalacia", level: "II" },
+      { name: "Bronchial avulsion", level: "I" },
+      { name: "Hemopneumothorax", level: "I" },
+      { name: "Pulmonary contusion", level: "I" },
+      { name: "Pulmonary laceration", level: "I" },
+      { name: "Pulmonary laceration and renal laceration", level: "I" },
+      { name: "Traumatic pneumatocele", level: "I" },
+      { name: "Rib fracture", level: "I" },
+      { name: "Sternoclavicular joint dislocation", level: "I" },
+      { name: "Mediastinal hematoma", level: "I" },
+      { name: "Mediastinitis", level: "II" },
+      { name: "Mediastinitis and pulmonary abscess", level: "II" },
+      { name: "Malpositioned chest tube", level: "I" },
+      { name: "Ductus diverticulum", level: "I" },
+      { name: "High-riding pericardium (anatomic variant)", level: "II" },
+      { name: "Hepatocellular carcinoma", level: "II" },
+      { name: "Acute cholecystitis", level: "I" },
+    ]
+  },
+  {
+    id: "body_ct",
+    title: "Body CT",
+    icon: "body_ct",
+    subspecialty: "Abdominal, Gynaecological & Urogenital Radiology",
+    modality: "CT",
+    cases: [
+      // Trauma
+      { name: "Hepatic laceration", level: "I" },
+      { name: "Liver laceration", level: "I" },
+      { name: "Liver laceration, Spleen laceration, Adrenal hematomas, pancreatic trauma", level: "I" },
+      { name: "Hepatic and pancreatic lacerations", level: "I" },
+      { name: "Splenic laceration", level: "I" },
+      { name: "Renal laceration", level: "I" },
+      { name: "Renal, hepatic, and splenic lacerations, intrauterine pregnancy", level: "I" },
+      { name: "Adrenal hematoma", level: "I" },
+      { name: "Pancreatic injury", level: "I" },
+      { name: "Bowel injury", level: "I" },
+      { name: "Mesenteric injury", level: "I" },
+      { name: "Diaphragm rupture", level: "I" },
+      { name: "Polytrauma with diaphragmatic rupture", level: "I" },
+      { name: "Pelvic trauma with active hemorrhage", level: "I" },
+      { name: "Pelvic trauma with arterial injury", level: "I" },
+      { name: "Intraperitoneal bladder rupture", level: "I" },
+      { name: "Hypoperfusion complex", level: "I" },
+      { name: "Fat embolism", level: "I" },
+      { name: "Retroperitoneal hematoma", level: "I" },
+      { name: "Obturator internus intramuscular hematoma", level: "II" },
+      { name: "No acute traumatic findings and Amyand hernia", level: "I" },
+      // Hepatobiliary
+      { name: "Acute cholecystitis with choledocholithiasis", level: "I" },
+      { name: "Acute gangrenous cholecystitis", level: "I" },
+      { name: "Perforated acute cholecystitis with hepatic abscess", level: "I" },
+      { name: "Ascending cholangitis", level: "I" },
+      { name: "Gallstone ileus", level: "I" },
+      { name: "Hepatic abscess", level: "I" },
+      { name: "Ruptured hepatic adenoma", level: "II" },
+      { name: "Portal vein thrombosis", level: "I" },
+      { name: "Pylephlebitis", level: "II" },
+      { name: "SMV thrombosis in the setting of cirrhosis", level: "II" },
+      // Pancreas
+      { name: "Interstitial edematous pancreatitis", level: "I" },
+      { name: "Necrotizing pancreatitis", level: "I" },
+      { name: "Paraduodenal pancreatitis", level: "II" },
+      { name: "Obstructing ampullary mass", level: "II" },
+      // Bowel
+      { name: "Acute mesenteric ischemia due to arterial occlusion", level: "I" },
+      { name: "Acute mesenteric ischemia due to venous occlusion", level: "I" },
+      { name: "Ischemic bowel", level: "I" },
+      { name: "Ischemic colitis", level: "I" },
+      { name: "Closed-loop bowel obstruction", level: "I" },
+      { name: "Closed-loop small bowel obstruction", level: "I" },
+      { name: "Large bowel obstruction", level: "I" },
+      { name: "Large bowel obstruction (colonic stricture)", level: "I" },
+      { name: "Small bowel ischemia due to obstructing hernia", level: "I" },
+      { name: "Small bowel obstruction due to incisional hernia", level: "I" },
+      { name: "Small bowel obstruction due to intestinal carcinoid", level: "II" },
+      { name: "Cecal volvulus", level: "I" },
+      { name: "Sigmoid volvulus", level: "I" },
+      { name: "Ogilvie syndrome", level: "I" },
+      { name: "Toxic megacolon", level: "I" },
+      { name: "Pneumatosis and Portal venous gas", level: "I" },
+      { name: "Pneumatosis and portal venous gas", level: "I" },
+      { name: "Crohn disease", level: "I" },
+      { name: "Crohn disease with small bowel obstruction, fistulas, and abscesses", level: "II" },
+      { name: "Infectious colitis", level: "I" },
+      { name: "Colonic perforation", level: "I" },
+      { name: "Stercoral proctocolitis", level: "II" },
+      { name: "Typhlitis", level: "II" },
+      { name: "Ileocolic intussusception", level: "I" },
+      { name: "Malignant colo-colonic intussusception", level: "II" },
+      // Appendix
+      { name: "Acute perforated appendicitis", level: "I" },
+      { name: "Acute suppurative appendicitis", level: "I" },
+      { name: "Perforated acute appendicitis", level: "I" },
+      { name: "Perforated appendicitis", level: "I" },
+      // Upper GI
+      { name: "Duodenal ulcer perforation", level: "I" },
+      { name: "Perforated gastric ulcer", level: "I" },
+      { name: "Ruptured gastric ulcer", level: "I" },
+      { name: "Gastritis", level: "I" },
+      { name: "Gastrointestinal bleed", level: "I" },
+      { name: "Aortoenteric fistula", level: "II" },
+      { name: "Enterocutaneous fistula", level: "II" },
+      { name: "Duodenal diverticulitis", level: "II" },
+      { name: "Meckel diverticulitis", level: "II" },
+      { name: "Diverticulitis", level: "I" },
+      { name: "Perforated duodenal diverticulum", level: "II" },
+      // Epiploic / Fat
+      { name: "Epiploic appendagitis", level: "I" },
+      { name: "Omental infarct", level: "I" },
+      // Vascular
+      { name: "Abdominal aortic aneurysm, impending rupture", level: "I" },
+      { name: "Celiac artery vasculitis", level: "II" },
+      { name: "Vasculitis", level: "II" },
+      { name: "SVC occlusion", level: "II" },
+      { name: "Splenic infarct", level: "I" },
+      { name: "Splenic and renal infarcts", level: "I" },
+      { name: "Splenosis", level: "II" },
+      { name: "Transplant renal vein thrombosis", level: "II" },
+      // Urogenital
+      { name: "Obstructing ureteral calculus", level: "I" },
+      { name: "Ureteral calculus", level: "I" },
+      { name: "Pyelonephritis", level: "I" },
+      { name: "Pyelonephritis and pneumonia", level: "I" },
+      { name: "Perinephric abscess and deep venous thrombosis", level: "I" },
+      { name: "Cystitis", level: "I" },
+      { name: "Emphysematous cystitis", level: "II" },
+      { name: "Emphysematous pyelitis", level: "II" },
+      { name: "Multifocal transitional cell carcinoma and aortic endoleak", level: "II" },
+      // Gynae
+      { name: "Ruptured ovarian cyst", level: "I" },
+      { name: "Ruptured ovarian cyst and infected Bartholin gland cyst", level: "I" },
+      { name: "Pyosalpinx", level: "I" },
+      { name: "Pyosalpinx and tubo-ovarian abscess", level: "I" },
+      { name: "Salpingitis/oophoritis", level: "I" },
+      { name: "Cystic ovarian neoplasm", level: "II" },
+      { name: "Hematometrocolpos due to imperforate hymen", level: "II" },
+      // Prostatic / Scrotal
+      { name: "Prostatic abscess", level: "II" },
+      { name: "Prostatic abscess with perianal fistulae", level: "II" },
+      { name: "Perianal fistulae and abscesses", level: "II" },
+      { name: "Fournier gangrene", level: "I" },
+    ]
+  },
+  {
+    id: "kub",
+    title: "KUB / Abdominal X-rays",
+    icon: "kub",
+    subspecialty: "Abdominal Radiology",
+    modality: "X-ray",
+    cases: [
+      { name: "Abdominal aortic aneurysm", level: "I" },
+      { name: "Abdominal mass", level: "I" },
+      { name: "Appendicolith", level: "I" },
+      { name: "Ascites", level: "I" },
+      { name: "Gallstones", level: "I" },
+      { name: "Gastric lap band slippage", level: "I" },
+      { name: "Gastric pneumatosis", level: "I" },
+      { name: "Ileus vs small bowel obstruction", level: "I" },
+      { name: "Malpositioned feeding tube", level: "I" },
+      { name: "Pancreatic calcifications", level: "I" },
+      { name: "Pneumatosis", level: "I" },
+      { name: "Pneumatosis & portal venous gas", level: "I" },
+      { name: "Pneumobilia", level: "I" },
+      { name: "Portal venous gas", level: "I" },
+      { name: "Renal calculus", level: "I" },
+      { name: "Retained surgical foreign bodies", level: "I" },
+      { name: "Situs inversus totalis", level: "I" },
+      { name: "ingested foreign body", level: "I" },
+    ]
+  },
+  {
+    id: "us",
+    title: "Ultrasound",
+    icon: "ultrasound",
+    subspecialty: "Abdominal, Obstetric, Urogenital & Breast Radiology",
+    modality: "US",
+    cases: [
+      // Biliary
+      { name: "Acalculous cholecystitis", level: "I" },
+      { name: "Gangrenous cholecystitis and portal vein thrombosis", level: "I" },
+      { name: "Biliary obstruction", level: "I" },
+      { name: "Hepatic abscesses and biliary obstruction", level: "I" },
+      { name: "Malignant biliary obstruction", level: "II" },
+      { name: "Porcelain gallbladder", level: "I" },
+      { name: "Hydatid cyst", level: "II" },
+      { name: "Hepatitis", level: "I" },
+      { name: "Pancreatic adenocarcinoma", level: "II" },
+      { name: "Acute pancreatitis", level: "I" },
+      { name: "Portal vein thrombosis and pancreatitis", level: "I" },
+      // Gynae / Obstetrics
+      { name: "Ectopic pregnancy", level: "I" },
+      { name: "Ruptured ectopic pregnancy", level: "I" },
+      { name: "C-section scar ectopic pregnancy", level: "II" },
+      { name: "Early pregnancy loss", level: "I" },
+      { name: "Spontaneous abortion in progress", level: "I" },
+      { name: "Suspicious for pregnancy failure", level: "I" },
+      { name: "Retained products of conception", level: "I" },
+      { name: "Ovarian torsion-detorsion", level: "I" },
+      { name: "Malpositioned IUD", level: "I" },
+      { name: "Postablation tubal sterilization syndrome (PATSS)", level: "II" },
+      // Scrotal
+      { name: "Bell clapper deformity", level: "I" },
+      { name: "Epididymo-orchitis", level: "I" },
+      { name: "Epididymo-orchitis with testicular abscess", level: "I" },
+      { name: "Testicular torsion", level: "I" },
+      { name: "Extravaginal testicular torsion", level: "I" },
+      { name: "Torsed testicular appendage", level: "I" },
+      { name: "Testicular tumor", level: "I" },
+      { name: "Segmental testicular infarct", level: "II" },
+      { name: "Scrotal pyocele", level: "II" },
+      { name: "Tubular ectasia of the rete testis and testicular microlithiasis", level: "II" },
+      // DVT
+      { name: "Deep venous thrombosis", level: "I" },
+      { name: "Chronic deep venous thrombosis", level: "I" },
+      { name: "Deep venous thrombosis in May-Thurner syndrome", level: "II" },
+      // Renal
+      { name: "Pyelonephritis with possible phlegmon/abscess", level: "I" },
+      { name: "Pyelonephritis with renal abscess", level: "I" },
+      { name: "Pyonephrosis", level: "I" },
+      { name: "Ureteral calculi and medullary nephrocalcinosis", level: "I" },
+      { name: "Lithium-induced nephropathy", level: "II" },
+      { name: "Normal renal ultrasound with Tamm-Horsfall protein deposition", level: "I" },
+      // Thyroid
+      { name: "Graves' disease", level: "I" },
+      { name: "Subacute thyroiditis", level: "I" },
+      // Breast
+      { name: "Breast abscess", level: "I" },
+      { name: "Mastitis", level: "I" },
+      // Paediatric
+      { name: "Hypertrophic pyloric stenosis", level: "I" },
+      { name: "Negative pyloric ultrasound", level: "I" },
+      { name: "Appendicitis with periappendiceal abscess", level: "I" },
+      { name: "Germinal matrix hemorrhage", level: "I" },
+      { name: "Grade 3/4 germinal matrix hemorrhage", level: "I" },
+      { name: "Normal head ultrasound", level: "I" },
+      { name: "Normal intussusception ultrasound", level: "I" },
+      { name: "Pneumonia and empyema", level: "I" },
+      { name: "Pneumonia with parapneumonic effusions", level: "I" },
+      { name: "Deflux mounds", level: "II" },
+      // Soft tissue
+      { name: "Soft tissue abscess", level: "I" },
+      { name: "Soft tissue abscess with foreign body", level: "I" },
+      { name: "Soft tissue foreign body", level: "I" },
+      { name: "Soft tissue neoplasm (solitary fibrous tumor)", level: "II" },
+    ]
+  },
+  {
+    id: "peds_xr",
+    title: "Paediatric Radiographs",
+    icon: "peds",
+    subspecialty: "Paediatric Radiology",
+    modality: "X-ray",
+    cases: [
+      // Chest
+      { name: "Pneumonia", level: "I" }, { name: "Right middle lobe pneumonia", level: "I" },
+      { name: "Round pneumonia", level: "I" }, { name: "Round pneumonia & spinal compression fractures", level: "I" },
+      { name: "Neonatal pneumonia", level: "I" }, { name: "Viral bronchiolitis", level: "I" },
+      { name: "Croup (laryngotracheobronchitis)", level: "I" }, { name: "Exudative tracheitis", level: "I" },
+      { name: "Respiratory distress syndrome (RDS)", level: "I" },
+      { name: "Transient tachypnea of the newborn (TTN)", level: "I" },
+      { name: "Meconium aspiration", level: "I" }, { name: "Bronchopulmonary dysplasia (BPD)", level: "I" },
+      { name: "Pulmonary interstitial emphysema (PIE)", level: "I" },
+      { name: "Congenital pulmonary airway malformation (CPAM)", level: "I" },
+      { name: "Acute chest syndrome", level: "I" },
+      { name: "Pneumomediastinum", level: "I" }, { name: "Pneumomediastinum (spinnaker sail sign)", level: "I" },
+      { name: "Pneumoperitoneum", level: "I" }, { name: "Pneumothorax on shoulder radiograph", level: "I" },
+      { name: "Aspirated foreign body", level: "I" }, { name: "Aspirated radiolucent foreign body", level: "I" },
+      // Cardiac
+      { name: "Ebstein anomaly", level: "II" }, { name: "Tetralogy of Fallot", level: "I" },
+      { name: "Tricuspid atresia", level: "II" },
+      { name: "Pulmonary edema in patient with atrial and ventricular septal defects", level: "I" },
+      { name: "Right aortic arch vs double aortic arch", level: "I" },
+      { name: "Pulmonary arteriovenous malformation (AVM)", level: "II" },
+      // Mediastinum
+      { name: "Paraspinal mass (ganglioneuroma)", level: "II" },
+      { name: "Posterior mediastinal mass (bronchogenic cyst)", level: "II" },
+      { name: "Posterior mediastinal mass (thoracic neuroblastoma)", level: "I" },
+      { name: "Normal thymus", level: "I" },
+      // Abdomen
+      { name: "Acute appendicitis", level: "I" }, { name: "Intussusception", level: "I" },
+      { name: "Midgut volvulus", level: "I" }, { name: "Pyloric stenosis", level: "I" },
+      { name: "Necrotizing enterocolitis (NEC)", level: "I" },
+      { name: "Necrotizing fasciitis", level: "I" }, { name: "Small bowel obstruction", level: "I" },
+      { name: "Colitis", level: "I" }, { name: "Enteritis", level: "I" },
+      { name: "Fecal impaction", level: "I" },
+      { name: "Incarcerated inguinal hernia", level: "I" }, { name: "Inguinal hernia", level: "I" },
+      { name: "Abdominal mass (Wilms tumor)", level: "I" },
+      { name: "Hepatomegaly", level: "I" }, { name: "Splenomegaly", level: "I" },
+      { name: "Adrenal calcification", level: "II" },
+      // Foreign bodies
+      { name: "Esophageal foreign bodies", level: "I" }, { name: "Ingested foreign bodies (magnets)", level: "I" },
+      { name: "Ingested foreign body (button battery)", level: "I" },
+      { name: "Ingested radiolucent foreign body", level: "I" },
+      { name: "Impacted food bolus & right aortic arch", level: "I" },
+      { name: "Swallowed foreign body (coin)", level: "I" },
+      // Devices / Lines
+      { name: "Malpositioned enteric tube", level: "I" },
+      { name: "Well positioned G tube", level: "I" },
+      // MSK - Upper
+      { name: "Supracondylar humeral fracture", level: "I" },
+      { name: "Lateral condylar fracture", level: "I" },
+      { name: "Lateral condylar fracture & bowing fracture of ulna", level: "I" },
+      { name: "Medial epicondylar avulsion fracture and radial neck fracture", level: "I" },
+      { name: "Medial epicondyle avulsion fracture", level: "I" },
+      { name: "Medial epicondyle avulsion fracture & olecranon fracture", level: "I" },
+      { name: "Posterior elbow dislocation with coronoid fracture", level: "I" },
+      { name: "Elbow joint effusion", level: "I" },
+      { name: "Radiocapitellar subluxation", level: "I" },
+      { name: "Proximal ulnar fracture", level: "I" }, { name: "Ulnar fracture", level: "I" },
+      { name: "Buckle fracture", level: "I" }, { name: "Buckle fractures", level: "I" },
+      { name: "Buckle fractures distal radius and ulna", level: "I" },
+      { name: "Radial buckle fracture", level: "I" }, { name: "Metatarsal buckle fracture", level: "I" },
+      { name: "Tibial buckle fracture", level: "I" },
+      { name: "Greenstick fractures", level: "I" }, { name: "Greenstick and bowing fractures", level: "I" },
+      { name: "Bowing fractures", level: "I" },
+      { name: "Impacted distal radial fracture", level: "I" },
+      { name: "Salter Harris I Fracture of the Humerus", level: "I" },
+      { name: "Salter II fracture", level: "I" }, { name: "Salter II fracture of toe", level: "I" },
+      { name: "Salter II phalangeal fracture", level: "I" },
+      { name: "Little League Shoulder (Salter I injury)", level: "I" },
+      { name: "Colles' fracture", level: "I" },
+      { name: "Pediatric scaphoid fracture", level: "I" },
+      { name: "Proximal pole scaphoid fracture", level: "I" },
+      { name: "Scaphoid tubercle fracture", level: "I" },
+      { name: "Transscaphoid perilunate dislocation", level: "I" },
+      { name: "Acute midshaft clavicle fracture", level: "I" },
+      { name: "Distal clavicular fracture", level: "I" },
+      { name: "Humerus, clavicle, & scapula fractures", level: "I" },
+      { name: "Proximal humeral fracture", level: "I" },
+      { name: "Midshaft humeral fracture", level: "I" },
+      { name: "Subtle Scapula fracture", level: "I" },
+      { name: "Scapula and rib fractures", level: "I" },
+      { name: "Sternoclavicular dislocation", level: "I" },
+      { name: "First rib fracture", level: "I" },
+      { name: "Acute nondisplaced rib fracture", level: "I" },
+      // Shoulder dislocation
+      { name: "Anterior shoulder dislocation", level: "I" },
+      { name: "Anterior shoulder dislocation with Hill-Sachs lesion", level: "I" },
+      { name: "Anterior shoulder dislocation without fracture", level: "I" },
+      { name: "Bankart and Hill-Sachs fracture", level: "I" },
+      { name: "Bankart fracture and Remote Hill-Sachs", level: "I" },
+      { name: "Hill-Sachs fracture dislocation", level: "I" },
+      { name: "Grade II acromioclavicular joint separation", level: "I" },
+      { name: "Grade II acromioclavicular separation", level: "I" },
+      { name: "Grade III acromioclavicular separation", level: "I" },
+      // MSK - Lower
+      { name: "ACL avulsion fracture", level: "I" },
+      { name: "ACL tear with Segond fracture & lateral femoral notch sign", level: "I" },
+      { name: "Tibial tuberosity avulsion fracture", level: "I" },
+      { name: "Medial tibial spine avulsion fracture", level: "I" },
+      { name: "Tibial plateau fracture (Schatzker I)", level: "I" },
+      { name: "Tibial plateau fracture (Schatzker VI)", level: "I" },
+      { name: "Medial tibial plateau fracture (Schatzker IV) & posterior knee dislocation", level: "I" },
+      { name: "Lateral patellar dislocation", level: "I" },
+      { name: "Lateral patellar dislocation and non-ossifying fibroma", level: "I" },
+      { name: "Knee joint effusion", level: "I" }, { name: "Joint effusion", level: "I" },
+      { name: "Hip effusion", level: "I" },
+      { name: "Slipped capital femoral epiphysis (SCFE)", level: "I" },
+      { name: "Femoral head avascular necrosis (Perthes disease)", level: "I" },
+      { name: "Perthes disease", level: "I" },
+      { name: "Ischial tuberosity apophysitis", level: "I" },
+      { name: "ASIS avulsion fracture", level: "I" },
+      { name: "Iliopsoas avulsion fracture", level: "I" },
+      { name: "Hamstrings avulsion fracture", level: "I" },
+      { name: "Unstable pelvic injury (vertical shear)", level: "I" },
+      { name: "Calcaneal fracture (Bohler's angle)", level: "I" },
+      { name: "Calcaneonavicular coalition", level: "I" },
+      { name: "Cuboid avulsion fracture", level: "I" }, { name: "Cuboid fracture", level: "I" },
+      { name: "Lisfranc injury", level: "I" }, { name: "Lisfranc joint dislocation", level: "I" },
+      { name: "Lateral process of the talus avulsion fracture", level: "I" },
+      { name: "Tillaux fracture", level: "I" }, { name: "Triplane fracture", level: "I" },
+      { name: "Weber type B fracture", level: "I" },
+      { name: "Toddler's fracture", level: "I" },
+      { name: "Stress fractures", level: "I" },
+      { name: "Stress fractures of talus & calcaneus", level: "I" },
+      { name: "Metatarsal stress fracture", level: "I" }, { name: "Metatarsal stress fractures", level: "I" },
+      { name: "Medial femoral condyle osteochondral defect (OCD)", level: "I" },
+      { name: "Osteochondral defect (OCD)", level: "I" },
+      { name: "Osteochondral defect of the capitellum", level: "II" },
+      { name: "Patella alta", level: "I" },
+      { name: "Avulsion fracture", level: "I" },
+      { name: "Fibular head fracture", level: "I" },
+      // NAT
+      { name: "Fractures of child abuse", level: "I" },
+      { name: "Nonaccidental trauma (rib fractures)", level: "I" },
+      { name: "Metaphyseal corner fractures", level: "I" },
+      { name: "Bucket-handle fractures", level: "I" },
+      // Tumours / Bone lesions
+      { name: "Osteosarcoma", level: "I" }, { name: "Parosteal osteosarcoma", level: "II" },
+      { name: "Ewing sarcoma", level: "I" },
+      { name: "Aneurysmal bone cyst (ABC)", level: "I" },
+      { name: "Aneurysmal bone cyst with pathological fracture", level: "I" },
+      { name: "Simple bone cyst (SBC)", level: "I" },
+      { name: "Pathological fracture of simple bone cyst", level: "I" },
+      { name: "Bone cyst", level: "I" },
+      { name: "Non-ossifying fibroma", level: "I" },
+      { name: "Nonossifying fibroma (NOF)", level: "I" },
+      { name: "Nonossifying fibroma (NOF) & osteochondroma", level: "I" },
+      { name: "Nonossifying fibroma with pathologic fracture", level: "I" },
+      { name: "Fibrous cortical defect", level: "I" },
+      { name: "Cortical desmoid", level: "I" },
+      { name: "Osteochondroma", level: "I" }, { name: "Sessile osteochondroma", level: "I" },
+      { name: "Osteochondromas (Multiple Hereditary Exostoses)", level: "II" },
+      { name: "Osteomyelitis", level: "I" },
+      { name: "Chronic Recurrent Multifocal Osteomyelitis", level: "II" },
+      { name: "Leukemic bone involvement", level: "I" },
+      { name: "Lucent metaphyseal band (leukemia)", level: "I" },
+      { name: "Lead poisoning", level: "I" },
+      { name: "Rickets", level: "I" }, { name: "Rickets with metaphyseal cupping", level: "I" },
+      // Stones
+      { name: "Ureteral stone", level: "I" }, { name: "Ureterovesicular junction (UVJ) stone", level: "I" },
+      // Soft tissue
+      { name: "Soft tissue foreign body (glass)", level: "I" },
+      { name: "Soft tissue foreign body (needle)", level: "I" },
+      { name: "Soft tissue laceration", level: "I" },
+      { name: "Radiolucent foreign body (wood)", level: "I" },
+      // Normals
+      { name: "Normal Chest", level: "I" }, { name: "Normal Elbow", level: "I" },
+      { name: "Normal Hip", level: "I" }, { name: "Normal Knee", level: "I" },
+      { name: "Normal Shoulder", level: "I" }, { name: "Normal abdomen", level: "I" },
+      { name: "Normal ankle", level: "I" }, { name: "Normal chest", level: "I" },
+      { name: "Normal elbow", level: "I" }, { name: "Normal pediatric shoulder radiograph", level: "I" },
+      { name: "Normal shoulder", level: "I" }, { name: "Normal soft tissue neck", level: "I" },
+      { name: "Normal suboptimal soft tissue neck", level: "I" },
+      { name: "Normal variant", level: "I" }, { name: "Normal wrist", level: "I" },
+      { name: "Retropharyngeal edema versus normal", level: "I" },
+    ]
+  },
+  {
+    id: "special",
+    title: "Special / Fellowship / Other",
+    icon: "special",
+    subspecialty: "Advanced & Subspecialist Cases",
+    modality: "Mixed",
+    cases: [
+      // Neuro GOAT
+      { name: "Carotid web", level: "II" },
+      { name: "Hirayama disease", level: "II" },
+      { name: "Lipomyelocele", level: "II" },
+      { name: "Middle interhemispheric variant (MIHV) of holoprosencephaly", level: "II" },
+      { name: "Nonketotic hyperglycemic hemichorea-hemiballism", level: "II" },
+      // Fellowship
+      { name: "Alzheimer disease", level: "II" },
+      // Medical school
+      { name: "Deep Sulcus Sign", level: "I" },
+      { name: "MCA/ACA infarct with dense MCA", level: "I" },
+      { name: "Malpositioned Swan-Ganz Catheter", level: "I" },
+      { name: "Mycobacterium avium intercellulare infection", level: "I" },
+      { name: "Respiratory Distress Syndrome (RDS)", level: "I" },
+      { name: "Transient Tachypnea of the Newborn (TTN)", level: "I" },
+      // Other
+      { name: "IDH-mutant astrocytoma", level: "II" },
+      { name: "Inverted papilloma", level: "II" },
+      { name: "Pilocytic astrocytoma", level: "II" },
+      { name: "Pilomyxoid astrocytoma", level: "II" },
+    ]
+  }
+];
+
+const KNOWLEDGE_LEVELS = [
+  { id: 0, label: "Not started", color: "#c4b8a8", textColor: "#8a7968" },
+  { id: 1, label: "Knows a bit", color: "#f5c242", textColor: "#7a5c00" },
+  { id: 2, label: "Knows enough", color: "#5b9bd5", textColor: "#1a3a5c" },
+  { id: 3, label: "Knows everything", color: "#2e8b57", textColor: "#0d3d1f" },
+];
+
+function KnowledgeIcon({ level, size = 24 }) {
+  const s = size;
+  // Fixed viewBox for crisp rendering at any size
+  const V = 40;
+  const cx = 20, cy = 20, r = 16;
+  const kl = KNOWLEDGE_LEVELS[level];
+
+  const shadow = (
+    <defs>
+      <filter id={`ks${level}`} x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodColor={kl.color} floodOpacity="0.35"/>
+      </filter>
+    </defs>
+  );
+
+  if (level === 0) return (
+    <svg width={s} height={s} viewBox={`0 0 ${V} ${V}`}>
+      <circle cx={cx} cy={cy} r={r} fill="#f0ebe4" stroke="#c4b8a8" strokeWidth="2.5" strokeDasharray="4 3"/>
+    </svg>
+  );
+  if (level === 1) return (
+    <svg width={s} height={s} viewBox={`0 0 ${V} ${V}`}>
+      {shadow}
+      <circle cx={cx} cy={cy} r={r} fill="#f0ebe4" stroke="#e0d6c8" strokeWidth="2.5"/>
+      <path d={`M${cx} ${cy - r} A${r} ${r} 0 0 1 ${cx + r} ${cy} L${cx} ${cy} Z`} fill={kl.color}/>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={kl.color} strokeWidth="2.5" filter={`url(#ks${level})`}/>
+      <circle cx={cx} cy={cy} r="2.5" fill={kl.color}/>
+    </svg>
+  );
+  if (level === 2) return (
+    <svg width={s} height={s} viewBox={`0 0 ${V} ${V}`}>
+      {shadow}
+      <circle cx={cx} cy={cy} r={r} fill="#f0ebe4" stroke="#e0d6c8" strokeWidth="2.5"/>
+      <path d={`M${cx} ${cy - r} A${r} ${r} 0 1 1 ${cx} ${cy + r} L${cx} ${cy} Z`} fill={kl.color}/>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={kl.color} strokeWidth="2.5" filter={`url(#ks${level})`}/>
+      <circle cx={cx} cy={cy} r="2.5" fill={kl.color}/>
+    </svg>
+  );
+  // Level 3 — full circle with checkmark
+  return (
+    <svg width={s} height={s} viewBox={`0 0 ${V} ${V}`}>
+      {shadow}
+      <circle cx={cx} cy={cy} r={r} fill={kl.color} stroke={kl.color} strokeWidth="2.5" filter={`url(#ks${level})`}/>
+      <path d="M12 20 l5 5 11-12" stroke="#fff" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+// ─── Storage helpers using localStorage ───
+const STORAGE_KEY = "st-radiology-progress";
+const ADMIN_DATA_KEY = "st-radiology-admin-data";
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+
+function saveProgress(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+}
+
+// Admin data shape: { levels: {}, addedCases: [], removedCases: [], comments: {} }
+const EMPTY_ADMIN = { levels: {}, addedCases: [], removedCases: [], comments: {} };
+
+function loadAdminData() {
+  try {
+    const raw = localStorage.getItem(ADMIN_DATA_KEY);
+    if (!raw) return { ...EMPTY_ADMIN };
+    const parsed = JSON.parse(raw);
+    return { ...EMPTY_ADMIN, ...parsed };
+  } catch { return { ...EMPTY_ADMIN }; }
+}
+
+function saveAdminData(data) {
+  try { localStorage.setItem(ADMIN_DATA_KEY, JSON.stringify(data)); } catch {}
+}
+
+// Helpers
+function getEffectiveLevel(catId, caseName, defaultLevel, adminLevels) {
+  const key = `${catId}::${caseName}`;
+  return adminLevels[key] || defaultLevel;
+}
+
+// Build the effective case list for a category (base + added - removed)
+function getEffectiveCases(cat, adminData) {
+  const removed = new Set(adminData.removedCases || []);
+  const baseCases = cat.cases
+    .filter(c => !removed.has(`${cat.id}::${c.name}`))
+    .map(c => ({ ...c, isAdded: false }));
+  const added = (adminData.addedCases || [])
+    .filter(c => c.catId === cat.id)
+    .map(c => ({ name: c.name, level: c.level, isAdded: true }));
+  return [...baseCases, ...added];
+}
+
+// ─── Components ───
+function ProgressBar({ counts, total }) {
+  const pct = (n) => total > 0 ? (n / total * 100).toFixed(1) : 0;
+  return (
+    <div style={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", background: "#e8e0d4", width: "100%" }}>
+      {[3, 2, 1].map(lvl => (
+        <div key={lvl} style={{ width: `${pct(counts[lvl] || 0)}%`, background: KNOWLEDGE_LEVELS[lvl].color, transition: "width 0.4s ease" }} />
+      ))}
+    </div>
+  );
+}
+
+function CaseRow({ caseName, level, knowledgeLevel, onCycle, comment, isAdded }) {
+  const kl = KNOWLEDGE_LEVELS[knowledgeLevel];
+  return (
+    <div
+      onClick={onCycle}
+      style={{
+        display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 12px",
+        borderBottom: "1px solid #e8e0d4", cursor: "pointer", transition: "background 0.15s",
+        background: knowledgeLevel > 0 ? `${kl.color}12` : "transparent",
+      }}
+      onMouseEnter={e => e.currentTarget.style.background = "#f5f0eb"}
+      onMouseLeave={e => e.currentTarget.style.background = knowledgeLevel > 0 ? `${kl.color}12` : "transparent"}
+    >
+      <span style={{ width: 28, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}><KnowledgeIcon level={knowledgeLevel} size={24} /></span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 14, fontFamily: "'Source Serif 4', Georgia, serif", color: "#1a1a1a", lineHeight: 1.4 }}>{caseName}</span>
+          {isAdded && <span style={{ fontSize: 9, padding: "1px 5px", borderRadius: 3, background: "#2e8b57", color: "#fff", fontWeight: 700, fontFamily: "'Source Sans 3', sans-serif", letterSpacing: 0.3 }}>CUSTOM</span>}
+        </div>
+        {comment && (
+          <div style={{ fontSize: 12, color: "#7a5c00", marginTop: 3, lineHeight: 1.4, fontStyle: "italic", background: "#fff8e1", padding: "3px 8px", borderRadius: 3, borderLeft: "2px solid #d4a017" }}>
+            💬 {comment}
+          </div>
+        )}
+      </div>
+      <span style={{
+        fontSize: 11, padding: "2px 8px", borderRadius: 3, fontWeight: 600, letterSpacing: 0.5,
+        background: level === "I" ? "#1a3a5c" : "#7a3b2e", color: "#fff",
+        fontFamily: "'Source Sans 3', system-ui, sans-serif", flexShrink: 0, marginTop: 2,
+      }}>
+        {level === "I" ? "LEVEL I" : "LEVEL II"}
+      </span>
+    </div>
+  );
+}
+
+// ─── Admin Case Row (editable level + comment + remove) ───
+function AdminCaseRow({ catId, caseName, defaultLevel, currentLevel, isAdded, comment, onChangeLevel, onRemove, onCommentChange }) {
+  const isOverridden = !isAdded && currentLevel !== defaultLevel;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(comment || "");
+
+  const saveComment = () => {
+    onCommentChange(catId, caseName, draft.trim());
+    setEditing(false);
+  };
+
+  return (
+    <div style={{
+      padding: "8px 12px", borderBottom: "1px solid #e8e0d4",
+      background: isAdded ? "#e8f5e9" : isOverridden ? "#fff8e1" : "transparent",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 13, fontFamily: "'Source Serif 4', Georgia, serif", color: "#1a1a1a", lineHeight: 1.4 }}>{caseName}</span>
+            {isOverridden && <span style={{ fontSize: 9, padding: "1px 5px", borderRadius: 3, background: "#d4a017", color: "#fff", fontWeight: 700 }}>LEVEL CHANGED</span>}
+            {isAdded && <span style={{ fontSize: 9, padding: "1px 5px", borderRadius: 3, background: "#2e8b57", color: "#fff", fontWeight: 700 }}>CUSTOM CASE</span>}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+          {["I", "II"].map(lvl => (
+            <button key={lvl} onClick={() => onChangeLevel(catId, caseName, lvl, isAdded)}
+              style={{
+                fontSize: 11, padding: "3px 10px", borderRadius: 3, fontWeight: 700, letterSpacing: 0.5,
+                border: currentLevel === lvl ? "2px solid transparent" : "2px solid #ddd",
+                background: currentLevel === lvl ? (lvl === "I" ? "#1a3a5c" : "#7a3b2e") : "#fff",
+                color: currentLevel === lvl ? "#fff" : "#888",
+                cursor: "pointer", transition: "all 0.15s",
+                fontFamily: "'Source Sans 3', system-ui, sans-serif",
+              }}>
+              {lvl}
+            </button>
+          ))}
+        </div>
+        {isOverridden && !isAdded && (
+          <button onClick={() => onChangeLevel(catId, caseName, defaultLevel, false)}
+            style={{ fontSize: 10, padding: "2px 6px", background: "transparent", border: "1px solid #ccc", borderRadius: 3, cursor: "pointer", color: "#888", flexShrink: 0 }}>
+            Undo
+          </button>
+        )}
+        <button onClick={() => setEditing(!editing)}
+          style={{ fontSize: 13, padding: "2px 7px", background: comment ? "#d4a017" : "transparent", border: comment ? "none" : "1px solid #ccc", borderRadius: 3, cursor: "pointer", color: comment ? "#fff" : "#888", flexShrink: 0 }}
+          title={comment || "Add comment"}>
+          💬
+        </button>
+        <button onClick={() => onRemove(catId, caseName, isAdded)}
+          style={{ fontSize: 13, padding: "2px 7px", background: "transparent", border: "1px solid #e74c3c44", borderRadius: 3, cursor: "pointer", color: "#e74c3c", flexShrink: 0 }}
+          title="Remove case">
+          ✕
+        </button>
+      </div>
+      {/* Comment display / editor */}
+      {(editing || comment) && (
+        <div style={{ marginTop: 6, marginLeft: 0 }}>
+          {editing ? (
+            <div style={{ display: "flex", gap: 6 }}>
+              <input type="text" value={draft} onChange={e => setDraft(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") saveComment(); if (e.key === "Escape") setEditing(false); }}
+                placeholder="Write a comment for ST doctors..."
+                autoFocus
+                style={{ flex: 1, padding: "6px 10px", border: "1px solid #d4a017", borderRadius: 4, fontSize: 12, fontFamily: "inherit", outline: "none", background: "#fffdf5" }} />
+              <button onClick={saveComment}
+                style={{ fontSize: 11, padding: "4px 12px", background: "#d4a017", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer", fontWeight: 600 }}>
+                Save
+              </button>
+              {comment && (
+                <button onClick={() => { onCommentChange(catId, caseName, ""); setEditing(false); setDraft(""); }}
+                  style={{ fontSize: 11, padding: "4px 8px", background: "transparent", border: "1px solid #e74c3c44", borderRadius: 4, cursor: "pointer", color: "#e74c3c" }}>
+                  Delete
+                </button>
+              )}
+              <button onClick={() => { setEditing(false); setDraft(comment || ""); }}
+                style={{ fontSize: 11, padding: "4px 8px", background: "transparent", border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", color: "#888" }}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div onClick={(e) => { e.stopPropagation(); setEditing(true); setDraft(comment || ""); }}
+              style={{ fontSize: 12, color: "#7a5c00", lineHeight: 1.4, fontStyle: "italic", background: "#fff8e1", padding: "4px 10px", borderRadius: 3, borderLeft: "2px solid #d4a017", cursor: "pointer" }}
+              title="Click to edit">
+              💬 {comment}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Admin Login Screen ───
+function AdminLogin({ onLogin }) {
+  const [user, setUser] = useState("");
+  const [pass, setPass] = useState("");
+  const [error, setError] = useState("");
+
+  const handleSubmit = () => {
+    if (user === "studerektor" && pass === "studierektor") {
+      onLogin();
+    } else {
+      setError("Incorrect credentials. Please try again.");
+    }
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#1a1a2e", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Source Sans 3', system-ui, sans-serif" }}>
+      <div style={{ background: "#fff", borderRadius: 12, padding: 40, width: 360, boxShadow: "0 8px 32px rgba(0,0,0,0.3)" }}>
+        <div style={{ textAlign: "center", marginBottom: 28 }}>
+          <div style={{ fontSize: 11, letterSpacing: 3, textTransform: "uppercase", color: "#d4a017", marginBottom: 8, fontWeight: 600 }}>Studierektorns portal</div>
+          <h2 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 22, fontWeight: 600, margin: 0, color: "#1a1a2e" }}>Admin Login</h2>
+          <p style={{ fontSize: 13, color: "#888", marginTop: 6 }}>Manage level assignments, cases & comments</p>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1, color: "#666", display: "block", marginBottom: 4 }}>Username</label>
+            <input type="text" value={user} onChange={e => { setUser(e.target.value); setError(""); }}
+              onKeyDown={e => e.key === "Enter" && handleSubmit()}
+              style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 6, fontSize: 14, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+              placeholder="Enter username" />
+          </div>
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1, color: "#666", display: "block", marginBottom: 4 }}>Password</label>
+            <input type="password" value={pass} onChange={e => { setPass(e.target.value); setError(""); }}
+              onKeyDown={e => e.key === "Enter" && handleSubmit()}
+              style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 6, fontSize: 14, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+              placeholder="Enter password" />
+          </div>
+          {error && <div style={{ fontSize: 12, color: "#c0392b", background: "#fdf0ee", padding: "8px 12px", borderRadius: 4 }}>{error}</div>}
+          <button onClick={handleSubmit}
+            style={{ marginTop: 4, padding: "11px 0", background: "#d4a017", color: "#1a1a2e", border: "none", borderRadius: 6, fontSize: 14, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>
+            Sign In
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Add Case Form ───
+function AddCaseForm({ catId, onAdd, onCancel }) {
+  const [name, setName] = useState("");
+  const [level, setLevel] = useState("I");
+
+  const handleAdd = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    onAdd(catId, trimmed, level);
+    setName("");
+  };
+
+  return (
+    <div style={{ padding: "12px 20px", background: "#e8f5e9", borderBottom: "1px solid #c8e6c9", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <span style={{ fontSize: 12, fontWeight: 700, color: "#2e7d32", flexShrink: 0 }}>+ NEW CASE</span>
+      <input type="text" value={name} onChange={e => setName(e.target.value)}
+        onKeyDown={e => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") onCancel(); }}
+        placeholder="Case name..."
+        autoFocus
+        style={{ flex: 1, minWidth: 180, padding: "7px 10px", border: "1px solid #a5d6a7", borderRadius: 4, fontSize: 13, fontFamily: "inherit", outline: "none", background: "#fff" }} />
+      <div style={{ display: "flex", gap: 3 }}>
+        {["I", "II"].map(lvl => (
+          <button key={lvl} onClick={() => setLevel(lvl)}
+            style={{
+              fontSize: 11, padding: "4px 10px", borderRadius: 3, fontWeight: 700,
+              border: level === lvl ? "none" : "2px solid #ddd",
+              background: level === lvl ? (lvl === "I" ? "#1a3a5c" : "#7a3b2e") : "#fff",
+              color: level === lvl ? "#fff" : "#888", cursor: "pointer",
+            }}>
+            {lvl}
+          </button>
+        ))}
+      </div>
+      <button onClick={handleAdd} disabled={!name.trim()}
+        style={{ fontSize: 12, padding: "6px 16px", background: name.trim() ? "#2e7d32" : "#ccc", color: "#fff", border: "none", borderRadius: 4, cursor: name.trim() ? "pointer" : "default", fontWeight: 700 }}>
+        Add
+      </button>
+      <button onClick={onCancel}
+        style={{ fontSize: 12, padding: "6px 10px", background: "transparent", border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", color: "#888" }}>
+        Cancel
+      </button>
+    </div>
+  );
+}
+
+// ─── Admin Panel (post-login) ───
+function AdminPanel({ adminData, onChangeLevel, onRemoveCase, onAddCase, onCommentChange, onResetAll, onLogout }) {
+  const [selectedCat, setSelectedCat] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filterOverride, setFilterOverride] = useState("all");
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  const changeCount = Object.keys(adminData.levels || {}).length
+    + (adminData.addedCases || []).length
+    + (adminData.removedCases || []).length
+    + Object.keys(adminData.comments || {}).length;
+
+  const selectedCategory = CATEGORIES.find(c => c.id === selectedCat);
+
+  const effectiveCases = useMemo(() => {
+    if (!selectedCategory) return [];
+    return getEffectiveCases(selectedCategory, adminData);
+  }, [selectedCat, adminData]);
+
+  const filteredCases = useMemo(() => {
+    return effectiveCases.filter(c => {
+      if (search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
+      if (filterOverride === "modified") {
+        const key = `${selectedCat}::${c.name}`;
+        const hasLevelChange = !c.isAdded && (adminData.levels || {})[key];
+        const hasComment = (adminData.comments || {})[key];
+        if (!hasLevelChange && !hasComment && !c.isAdded) return false;
+      }
+      if (filterOverride === "commented") {
+        const key = `${selectedCat}::${c.name}`;
+        if (!(adminData.comments || {})[key]) return false;
+      }
+      if (filterOverride === "custom") {
+        if (!c.isAdded) return false;
+      }
+      return true;
+    });
+  }, [effectiveCases, search, filterOverride, adminData, selectedCat]);
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#f5f0eb", fontFamily: "'Source Sans 3', system-ui, sans-serif" }}>
+
+      {/* Admin Header */}
+      <header style={{ background: "#1a1a2e", color: "#fff5eb", padding: "20px 0" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "0 20px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 11, letterSpacing: 2, textTransform: "uppercase", color: "#d4a017", fontWeight: 600, background: "#d4a01720", padding: "3px 10px", borderRadius: 3 }}>
+                ⚙ Admin Portal
+              </span>
+            </div>
+            <h1 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 22, fontWeight: 300, margin: "6px 0 0", lineHeight: 1.3 }}>
+              Studierektor — Case Management
+            </h1>
+            <p style={{ fontSize: 12, color: "#999", margin: "4px 0 0" }}>
+              Edit levels · Add & remove cases · Write comments for ST doctors
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {changeCount > 0 && (
+              <button onClick={onResetAll}
+                style={{ fontSize: 12, padding: "6px 14px", background: "transparent", border: "1px solid #c0392b55", borderRadius: 4, cursor: "pointer", color: "#e74c3c" }}>
+                Reset Everything
+              </button>
+            )}
+            <button onClick={onLogout}
+              style={{ fontSize: 12, padding: "6px 14px", background: "#ffffff22", border: "1px solid #ffffff33", borderRadius: 4, cursor: "pointer", color: "#fff" }}>
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: "20px" }}>
+
+        {/* Summary cards */}
+        <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
+          {(() => {
+            let lI = 0, lII = 0, commentCount = Object.keys(adminData.comments || {}).filter(k => adminData.comments[k]).length;
+            CATEGORIES.forEach(cat => {
+              const cases = getEffectiveCases(cat, adminData);
+              cases.forEach(c => {
+                const eff = getEffectiveLevel(cat.id, c.name, c.level, adminData.levels || {});
+                if (eff === "I") lI++; else lII++;
+              });
+            });
+            return (
+              <>
+                <div style={{ flex: 1, minWidth: 140, padding: 14, background: "#fff", borderRadius: 8, borderLeft: "4px solid #1a3a5c", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+                  <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1, color: "#1a3a5c", fontWeight: 700 }}>Level I</div>
+                  <div style={{ fontSize: 26, fontWeight: 700, color: "#1a3a5c", fontFamily: "'Source Serif 4', Georgia, serif" }}>{lI}</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 140, padding: 14, background: "#fff", borderRadius: 8, borderLeft: "4px solid #7a3b2e", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+                  <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1, color: "#7a3b2e", fontWeight: 700 }}>Level II</div>
+                  <div style={{ fontSize: 26, fontWeight: 700, color: "#7a3b2e", fontFamily: "'Source Serif 4', Georgia, serif" }}>{lII}</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 140, padding: 14, background: "#fff", borderRadius: 8, borderLeft: "4px solid #2e7d32", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+                  <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1, color: "#2e7d32", fontWeight: 700 }}>Added</div>
+                  <div style={{ fontSize: 26, fontWeight: 700, color: "#2e7d32", fontFamily: "'Source Serif 4', Georgia, serif" }}>{(adminData.addedCases || []).length}</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 140, padding: 14, background: "#fff", borderRadius: 8, borderLeft: "4px solid #e74c3c", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+                  <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1, color: "#e74c3c", fontWeight: 700 }}>Removed</div>
+                  <div style={{ fontSize: 26, fontWeight: 700, color: "#e74c3c", fontFamily: "'Source Serif 4', Georgia, serif" }}>{(adminData.removedCases || []).length}</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 140, padding: 14, background: "#fff", borderRadius: 8, borderLeft: "4px solid #d4a017", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+                  <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1, color: "#d4a017", fontWeight: 700 }}>Comments</div>
+                  <div style={{ fontSize: 26, fontWeight: 700, color: "#d4a017", fontFamily: "'Source Serif 4', Georgia, serif" }}>{commentCount}</div>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+
+        {/* Category selector */}
+        {!selectedCat && (
+          <div>
+            <h2 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, margin: "0 0 12px", color: "#1a1a2e" }}>Select a category to manage</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
+              {CATEGORIES.map(cat => {
+                const cases = getEffectiveCases(cat, adminData);
+                const modCount = cases.filter(c => {
+                  const key = `${cat.id}::${c.name}`;
+                  return c.isAdded || (adminData.levels || {})[key] || (adminData.comments || {})[key];
+                }).length;
+                return (
+                  <div key={cat.id} onClick={() => { setSelectedCat(cat.id); setShowAddForm(false); }}
+                    style={{
+                      background: "#fff", borderRadius: 8, padding: 16, cursor: "pointer",
+                      boxShadow: "0 1px 4px rgba(0,0,0,0.06)", transition: "transform 0.15s, box-shadow 0.15s",
+                      border: modCount > 0 ? "2px solid #d4a017" : "1px solid #e8e0d4",
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)"; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 1px 4px rgba(0,0,0,0.06)"; }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <CatIcon id={cat.icon} size={32} />
+                      {modCount > 0 && (
+                        <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 10, background: "#d4a017", color: "#fff", fontWeight: 700 }}>
+                          {modCount} edited
+                        </span>
+                      )}
+                    </div>
+                    <h3 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 15, fontWeight: 600, margin: "6px 0 2px", color: "#1a1a2e" }}>{cat.title}</h3>
+                    <p style={{ fontSize: 11, color: "#888", margin: 0 }}>{cases.length} cases · {cat.modality}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Category edit view */}
+        {selectedCat && selectedCategory && (
+          <div style={{ background: "#fff", borderRadius: 8, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", overflow: "hidden" }}>
+            <div style={{ padding: "14px 20px", borderBottom: "2px solid #d4a017", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <button onClick={() => { setSelectedCat(null); setSearch(""); setFilterOverride("all"); setShowAddForm(false); }}
+                style={{ background: "#1a1a2e", color: "#fff", border: "none", borderRadius: 4, padding: "6px 14px", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
+                ← Back
+              </button>
+              <CatIcon id={selectedCategory.icon} size={28} />
+              <div style={{ flex: 1 }}>
+                <h2 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, margin: 0, color: "#1a1a2e" }}>{selectedCategory.title}</h2>
+                <p style={{ fontSize: 11, color: "#888", margin: 0 }}>{effectiveCases.length} cases · Set levels, add comments, or add/remove cases</p>
+              </div>
+              <button onClick={() => setShowAddForm(!showAddForm)}
+                style={{
+                  fontSize: 12, padding: "6px 16px", borderRadius: 4, cursor: "pointer", fontWeight: 700, flexShrink: 0,
+                  background: showAddForm ? "#c8e6c9" : "#2e7d32", color: showAddForm ? "#2e7d32" : "#fff",
+                  border: showAddForm ? "1px solid #2e7d32" : "none",
+                }}>
+                {showAddForm ? "Cancel Add" : "+ Add Case"}
+              </button>
+            </div>
+
+            {/* Add case form */}
+            {showAddForm && (
+              <AddCaseForm catId={selectedCategory.id} onAdd={(cid, name, lvl) => { onAddCase(cid, name, lvl); setShowAddForm(false); }} onCancel={() => setShowAddForm(false)} />
+            )}
+
+            <div style={{ padding: "10px 20px", background: "#faf8f5", borderBottom: "1px solid #e8e0d4", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <input type="text" placeholder="Search cases..." value={search} onChange={e => setSearch(e.target.value)}
+                style={{ flex: 1, minWidth: 140, padding: "6px 12px", border: "1px solid #ddd", borderRadius: 4, fontSize: 13, fontFamily: "inherit", outline: "none" }} />
+              <select value={filterOverride} onChange={e => setFilterOverride(e.target.value)}
+                style={{ padding: "6px 10px", border: "1px solid #ddd", borderRadius: 4, fontSize: 12, background: "#fff", fontFamily: "inherit" }}>
+                <option value="all">All cases</option>
+                <option value="modified">Edited only</option>
+                <option value="commented">With comments</option>
+                <option value="custom">Custom cases</option>
+              </select>
+              <span style={{ fontSize: 12, color: "#888" }}>{filteredCases.length} cases</span>
+            </div>
+
+            <div style={{ maxHeight: 550, overflowY: "auto" }}>
+              {filteredCases.map(c => (
+                <AdminCaseRow
+                  key={`${c.name}-${c.isAdded}`}
+                  catId={selectedCategory.id}
+                  caseName={c.name}
+                  defaultLevel={c.level}
+                  currentLevel={getEffectiveLevel(selectedCategory.id, c.name, c.level, adminData.levels || {})}
+                  isAdded={c.isAdded}
+                  comment={(adminData.comments || {})[`${selectedCategory.id}::${c.name}`] || ""}
+                  onChangeLevel={onChangeLevel}
+                  onRemove={onRemoveCase}
+                  onCommentChange={onCommentChange}
+                />
+              ))}
+              {filteredCases.length === 0 && (
+                <div style={{ padding: 40, textAlign: "center", color: "#888", fontSize: 14 }}>No cases match your filters.</div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div style={{ marginTop: 24, padding: 16, background: "#fff8e1", borderRadius: 8, border: "1px solid #d4a01744" }}>
+          <h3 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 14, fontWeight: 600, margin: "0 0 6px", color: "#7a5c00" }}>Admin guide</h3>
+          <p style={{ fontSize: 13, color: "#7a5c00", lineHeight: 1.7, margin: 0 }}>
+            All changes are <strong>shared</strong> and immediately affect all ST doctors using this tracker.
+            <br />• <strong>Level I / II buttons</strong> — reassign a case's training level
+            <br />• <strong>💬 button</strong> — add a comment visible to all ST doctors (study tips, key findings, etc.)
+            <br />• <strong>✕ button</strong> — remove a case from the tracker (original cases can be restored via "Reset Everything")
+            <br />• <strong>+ Add Case</strong> — add a custom case to any category
+            <br />• Custom cases appear with a green <strong>CUSTOM</strong> badge for students
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main App ───
+function App() {
+  const [progress, setProgress] = useState({});
+  const [adminData, setAdminData] = useState(EMPTY_ADMIN);
+  const [selectedCat, setSelectedCat] = useState(null);
+  const [filterLevel, setFilterLevel] = useState("all");
+  const [filterKnowledge, setFilterKnowledge] = useState("all");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [adminMode, setAdminMode] = useState(false);
+  const [adminLoggedIn, setAdminLoggedIn] = useState(false);
+
+  useEffect(() => {
+    setProgress(loadProgress());
+    setAdminData(loadAdminData());
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { if (!loading) saveProgress(progress); }, [progress, loading]);
+
+  // Refresh admin data periodically (in case admin changes in another tab)
+  useEffect(() => {
+    if (adminLoggedIn) return;
+    const interval = setInterval(() => {
+      setAdminData(loadAdminData());
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [adminLoggedIn]);
+
+  // ─── Admin action handlers ───
+  const updateAdmin = useCallback((fn) => {
+    setAdminData(prev => {
+      const next = fn({ ...prev, levels: { ...prev.levels }, comments: { ...prev.comments }, addedCases: [...(prev.addedCases || [])], removedCases: [...(prev.removedCases || [])] });
+      saveAdminData(next);
+      return next;
+    });
+  }, []);
+
+  const handleAdminChangeLevel = useCallback((catId, caseName, newLevel, isAdded) => {
+    if (isAdded) {
+      // For custom cases, update the level in addedCases array
+      updateAdmin(d => {
+        d.addedCases = d.addedCases.map(c =>
+          c.catId === catId && c.name === caseName ? { ...c, level: newLevel } : c
+        );
+        return d;
+      });
+    } else {
+      // For original cases, store override (or remove if back to default)
+      const cat = CATEGORIES.find(c => c.id === catId);
+      const caseObj = cat?.cases.find(c => c.name === caseName);
+      const defaultLevel = caseObj?.level;
+      const key = `${catId}::${caseName}`;
+      updateAdmin(d => {
+        if (newLevel === defaultLevel) { delete d.levels[key]; }
+        else { d.levels[key] = newLevel; }
+        return d;
+      });
+    }
+  }, [updateAdmin]);
+
+  const handleAdminAddCase = useCallback((catId, name, level) => {
+    updateAdmin(d => {
+      // Prevent duplicate
+      const exists = d.addedCases.some(c => c.catId === catId && c.name === name);
+      const cat = CATEGORIES.find(c => c.id === catId);
+      const originalExists = cat?.cases.some(c => c.name === name);
+      if (exists || originalExists) return d;
+      d.addedCases.push({ catId, name, level });
+      return d;
+    });
+  }, [updateAdmin]);
+
+  const handleAdminRemoveCase = useCallback((catId, caseName, isAdded) => {
+    if (!confirm(`Remove "${caseName}" from the tracker?`)) return;
+    updateAdmin(d => {
+      if (isAdded) {
+        d.addedCases = d.addedCases.filter(c => !(c.catId === catId && c.name === caseName));
+      } else {
+        const key = `${catId}::${caseName}`;
+        if (!d.removedCases.includes(key)) d.removedCases.push(key);
+        delete d.levels[key];
+      }
+      // Also clean up comment
+      delete d.comments[`${catId}::${caseName}`];
+      return d;
+    });
+  }, [updateAdmin]);
+
+  const handleAdminCommentChange = useCallback((catId, caseName, comment) => {
+    const key = `${catId}::${caseName}`;
+    updateAdmin(d => {
+      if (comment) { d.comments[key] = comment; }
+      else { delete d.comments[key]; }
+      return d;
+    });
+  }, [updateAdmin]);
+
+  const handleAdminResetAll = useCallback(() => {
+    if (confirm("Reset ALL admin changes (levels, added cases, removed cases, comments)? This affects all users.")) {
+      setAdminData({ ...EMPTY_ADMIN });
+      saveAdminData({ ...EMPTY_ADMIN });
+    }
+  }, []);
+
+  const cycleKnowledge = useCallback((catId, caseName) => {
+    setProgress(prev => {
+      const key = `${catId}::${caseName}`;
+      const current = prev[key] || 0;
+      const next = (current + 1) % 4;
+      return { ...prev, [key]: next };
+    });
+  }, []);
+
+  const globalStats = useMemo(() => {
+    let total = 0, counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    let levelICounts = { total: 0, done: 0 }, levelIICounts = { total: 0, done: 0 };
+    CATEGORIES.forEach(cat => {
+      const cases = getEffectiveCases(cat, adminData);
+      cases.forEach(c => {
+        total++;
+        const kl = progress[`${cat.id}::${c.name}`] || 0;
+        const effLevel = getEffectiveLevel(cat.id, c.name, c.level, adminData.levels || {});
+        counts[kl]++;
+        if (effLevel === "I") { levelICounts.total++; if (kl >= 2) levelICounts.done++; }
+        else { levelIICounts.total++; if (kl >= 2) levelIICounts.done++; }
+      });
+    });
+    return { total, counts, levelICounts, levelIICounts };
+  }, [progress, adminData]);
+
+  const catStats = useMemo(() => {
+    const stats = {};
+    CATEGORIES.forEach(cat => {
+      const cases = getEffectiveCases(cat, adminData);
+      let counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
+      cases.forEach(c => { counts[progress[`${cat.id}::${c.name}`] || 0]++; });
+      stats[cat.id] = { total: cases.length, counts };
+    });
+    return stats;
+  }, [progress, adminData]);
+
+  const filteredCases = useMemo(() => {
+    if (!selectedCat) return [];
+    const cat = CATEGORIES.find(c => c.id === selectedCat);
+    if (!cat) return [];
+    const allCases = getEffectiveCases(cat, adminData);
+    return allCases.map(c => ({
+      ...c,
+      effectiveLevel: getEffectiveLevel(cat.id, c.name, c.level, adminData.levels || {})
+    })).filter(c => {
+      if (filterLevel !== "all" && c.effectiveLevel !== filterLevel) return false;
+      if (filterKnowledge !== "all") {
+        const kl = progress[`${cat.id}::${c.name}`] || 0;
+        if (filterKnowledge === "incomplete" && kl >= 3) return false;
+        if (filterKnowledge === "0" && kl !== 0) return false;
+        if (filterKnowledge === "1" && kl !== 1) return false;
+        if (filterKnowledge === "2" && kl !== 2) return false;
+        if (filterKnowledge === "3" && kl !== 3) return false;
+      }
+      if (search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    });
+  }, [selectedCat, filterLevel, filterKnowledge, search, progress, adminData]);
+
+  const resetAll = () => { if (confirm("Reset all progress? This cannot be undone.")) { setProgress({}); } };
+
+  if (loading) return (
+    <div style={{ minHeight: "100vh", background: "#fff5eb", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ textAlign: "center", color: "#888" }}>
+        <div style={{ fontSize: 32, marginBottom: 12 }}>🔬</div>
+        <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18 }}>Loading your progress...</div>
+      </div>
+    </div>
+  );
+
+  // ─── Admin mode routing ───
+  if (adminMode && !adminLoggedIn) {
+    return <AdminLogin onLogin={() => setAdminLoggedIn(true)} />;
+  }
+  if (adminMode && adminLoggedIn) {
+    return (
+      <AdminPanel
+        adminData={adminData}
+        onChangeLevel={handleAdminChangeLevel}
+        onAddCase={handleAdminAddCase}
+        onRemoveCase={handleAdminRemoveCase}
+        onCommentChange={handleAdminCommentChange}
+        onResetAll={handleAdminResetAll}
+        onLogout={() => { setAdminLoggedIn(false); setAdminMode(false); }}
+      />
+    );
+  }
+
+  const selectedCategory = CATEGORIES.find(c => c.id === selectedCat);
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#fff5eb", fontFamily: "'Source Sans 3', system-ui, sans-serif" }}>
+
+      {/* Header */}
+      <header style={{ background: "#1a1a2e", color: "#fff5eb", padding: "24px 0", textAlign: "center" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "0 20px" }}>
+          <div style={{ fontSize: 11, letterSpacing: 3, textTransform: "uppercase", color: "#f5c242", marginBottom: 8, fontWeight: 600 }}>
+            Radiology ST Training Programme
+          </div>
+          <h1 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 28, fontWeight: 300, margin: 0, lineHeight: 1.3 }}>
+            ST Radiology Learning Tracker
+          </h1>
+          <p style={{ fontSize: 13, color: "#bbb", marginTop: 8, fontWeight: 300 }}>
+            {globalStats.total} cases · Level I (Years 1–3) & Level II (Years 4–5) · Tap a case to cycle your knowledge level
+          </p>
+          <button onClick={() => setAdminMode(true)}
+            style={{ marginTop: 10, fontSize: 11, padding: "4px 14px", background: "transparent", border: "1px solid #ffffff33", borderRadius: 4, cursor: "pointer", color: "#888", letterSpacing: 0.5 }}>
+            ⚙ Studierektor
+          </button>
+        </div>
+      </header>
+
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: "20px" }}>
+
+        {/* Global Stats */}
+        <div style={{ background: "#fff", borderRadius: 8, padding: 20, marginBottom: 20, boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <h2 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, margin: 0, color: "#1a1a2e" }}>Overall Progress</h2>
+            <button onClick={resetAll} style={{ fontSize: 11, padding: "4px 12px", background: "transparent", border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", color: "#888" }}>Reset All</button>
+          </div>
+          <ProgressBar counts={globalStats.counts} total={globalStats.total} />
+          <div style={{ display: "flex", gap: 16, marginTop: 12, flexWrap: "wrap" }}>
+            {KNOWLEDGE_LEVELS.map(kl => (
+              <div key={kl.id} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                <KnowledgeIcon level={kl.id} size={20} />
+                <span style={{ color: "#666" }}>{kl.label}: <strong style={{ color: "#1a1a2e" }}>{globalStats.counts[kl.id]}</strong></span>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 20, marginTop: 16, flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 180, padding: 12, background: "#f0f4f8", borderRadius: 6, borderLeft: "3px solid #1a3a5c" }}>
+              <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: "#1a3a5c", fontWeight: 700 }}>Level I · Years 1–3</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: "#1a3a5c", fontFamily: "'Source Serif 4', Georgia, serif" }}>
+                {globalStats.levelICounts.done} <span style={{ fontSize: 14, fontWeight: 400, color: "#888" }}>/ {globalStats.levelICounts.total} competent</span>
+              </div>
+            </div>
+            <div style={{ flex: 1, minWidth: 180, padding: 12, background: "#fdf0ee", borderRadius: 6, borderLeft: "3px solid #7a3b2e" }}>
+              <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: "#7a3b2e", fontWeight: 700 }}>Level II · Years 4–5</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: "#7a3b2e", fontFamily: "'Source Serif 4', Georgia, serif" }}>
+                {globalStats.levelIICounts.done} <span style={{ fontSize: 14, fontWeight: 400, color: "#888" }}>/ {globalStats.levelIICounts.total} competent</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Category Grid */}
+        {!selectedCat && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
+            {CATEGORIES.map(cat => {
+              const st = catStats[cat.id];
+              const done = (st.counts[2] || 0) + (st.counts[3] || 0);
+              const pct = st.total > 0 ? Math.round(done / st.total * 100) : 0;
+              return (
+                <div key={cat.id} onClick={() => setSelectedCat(cat.id)}
+                  style={{
+                    background: "#fff", borderRadius: 8, padding: 16, cursor: "pointer",
+                    boxShadow: "0 1px 4px rgba(0,0,0,0.06)", transition: "transform 0.15s, box-shadow 0.15s",
+                    border: "1px solid #e8e0d4",
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 1px 4px rgba(0,0,0,0.06)"; }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <CatIcon id={cat.icon} size={36} />
+                    <span style={{ fontSize: 24, fontWeight: 700, color: pct >= 80 ? "#2e8b57" : pct >= 40 ? "#5b9bd5" : "#ccc", fontFamily: "'Source Serif 4', Georgia, serif" }}>
+                      {pct}%
+                    </span>
+                  </div>
+                  <h3 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 16, fontWeight: 600, margin: "8px 0 4px", color: "#1a1a2e" }}>{cat.title}</h3>
+                  <p style={{ fontSize: 11, color: "#888", margin: "0 0 10px", lineHeight: 1.4 }}>{st.total} cases · {cat.modality}</p>
+                  <ProgressBar counts={st.counts} total={st.total} />
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 11, color: "#888" }}>
+                    <span>{done} competent</span>
+                    <span>{st.counts[0] || 0} remaining</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Category Detail View */}
+        {selectedCat && selectedCategory && (
+          <div style={{ background: "#fff", borderRadius: 8, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", overflow: "hidden" }}>
+            <div style={{ padding: "16px 20px", borderBottom: "2px solid #1a1a2e", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <button onClick={() => { setSelectedCat(null); setSearch(""); setFilterLevel("all"); setFilterKnowledge("all"); }}
+                style={{ background: "#1a1a2e", color: "#fff", border: "none", borderRadius: 4, padding: "6px 14px", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
+                ← Back
+              </button>
+              <CatIcon id={selectedCategory.icon} size={30} />
+              <div style={{ flex: 1 }}>
+                <h2 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 20, fontWeight: 600, margin: 0, color: "#1a1a2e" }}>{selectedCategory.title}</h2>
+                <p style={{ fontSize: 11, color: "#888", margin: 0 }}>{selectedCategory.subspecialty}</p>
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div style={{ padding: "12px 20px", background: "#f9f6f2", borderBottom: "1px solid #e8e0d4", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <input
+                type="text" placeholder="Search cases..." value={search} onChange={e => setSearch(e.target.value)}
+                style={{ flex: 1, minWidth: 160, padding: "6px 12px", border: "1px solid #ddd", borderRadius: 4, fontSize: 13, fontFamily: "inherit", outline: "none" }}
+              />
+              <select value={filterLevel} onChange={e => setFilterLevel(e.target.value)}
+                style={{ padding: "6px 10px", border: "1px solid #ddd", borderRadius: 4, fontSize: 12, background: "#fff", fontFamily: "inherit" }}>
+                <option value="all">All Levels</option>
+                <option value="I">Level I only</option>
+                <option value="II">Level II only</option>
+              </select>
+              <select value={filterKnowledge} onChange={e => setFilterKnowledge(e.target.value)}
+                style={{ padding: "6px 10px", border: "1px solid #ddd", borderRadius: 4, fontSize: 12, background: "#fff", fontFamily: "inherit" }}>
+                <option value="all">All Knowledge</option>
+                <option value="incomplete">Incomplete</option>
+                <option value="0">Not started</option>
+                <option value="1">Knows a bit</option>
+                <option value="2">Knows enough</option>
+                <option value="3">Knows everything</option>
+              </select>
+              <span style={{ fontSize: 12, color: "#888" }}>{filteredCases.length} cases</span>
+            </div>
+
+            {/* Cases List */}
+            <div style={{ maxHeight: 600, overflowY: "auto" }}>
+              {filteredCases.map(c => (
+                <CaseRow
+                  key={c.name}
+                  caseName={c.name}
+                  level={c.effectiveLevel}
+                  knowledgeLevel={progress[`${selectedCat}::${c.name}`] || 0}
+                  onCycle={() => cycleKnowledge(selectedCat, c.name)}
+                  comment={(adminData.comments || {})[`${selectedCat}::${c.name}`] || ""}
+                  isAdded={c.isAdded}
+                />
+              ))}
+              {filteredCases.length === 0 && (
+                <div style={{ padding: 40, textAlign: "center", color: "#888", fontSize: 14 }}>
+                  No cases match your filters.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Legend */}
+        <div style={{ marginTop: 24, padding: 16, background: "#f9f6f2", borderRadius: 8, border: "1px solid #e8e0d4" }}>
+          <h3 style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 14, fontWeight: 600, margin: "0 0 10px", color: "#1a1a2e" }}>How to use</h3>
+          <div style={{ fontSize: 13, color: "#666", lineHeight: 1.8 }}>
+            <p style={{ margin: "0 0 8px" }}>Tap any case to cycle through knowledge levels:</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 10 }}>
+              {KNOWLEDGE_LEVELS.map((kl, i) => (
+                <span key={kl.id} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <KnowledgeIcon level={kl.id} size={22} />
+                  <strong style={{ color: kl.color === "#c4b8a8" ? "#888" : kl.color }}>{kl.label}</strong>
+                  {i < 3 && <span style={{ color: "#ccc", marginLeft: 2 }}>→</span>}
+                </span>
+              ))}
+            </div>
+            <p style={{ margin: 0 }}>
+              Cases are organised by radiology subspecialty and training level.
+              {" "}<span style={{ display: "inline-block", fontSize: 10, padding: "1px 6px", borderRadius: 3, background: "#1a3a5c", color: "#fff", fontWeight: 700, verticalAlign: "middle" }}>LEVEL I</span> = Years 1–3 core competencies.
+              {" "}<span style={{ display: "inline-block", fontSize: 10, padding: "1px 6px", borderRadius: 3, background: "#7a3b2e", color: "#fff", fontWeight: 700, verticalAlign: "middle" }}>LEVEL II</span> = Years 4–5 advanced/elective.
+              {" "}Your progress is saved locally in your browser.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
