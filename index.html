@@ -1573,7 +1573,7 @@ function AdminLogin({ onLogin }) {
   const [error, setError] = useState("");
 
   const handleSubmit = () => {
-    if (user === "studerektor" && pass === "studierektor") {
+    if (user === "studierektor" && pass === "studierektor") {
       onLogin();
     } else {
       setError("Incorrect credentials. Please try again.");
